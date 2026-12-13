@@ -1,0 +1,172 @@
+// Rabbi Rosensweig על הש״ס — worker.
+//
+// The pages are the shiur transcriber's own (site/), showing a copy of Rabbi Rosensweig's
+// shiurim from the transcriber's library (site/data/). This worker only:
+//   1. serves the pages, behind Cloudflare Access when it is set up (see README.md),
+//   2. relays שקלא וטריא questions to Gemini (/api/gemini), adding the secret key.
+// Everything else the pages ask for at /api/... is answered in the browser (site/shim.js).
+
+const GEMINI = "https://generativelanguage.googleapis.com/v1beta/models/";
+const MODELS = { lite: "gemini-flash-lite-latest", flash: "gemini-flash-latest" };
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const auth = await checkAccess(request, env, url);
+    if (!auth.ok) {
+      return new Response(auth.message, { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } });
+    }
+    if (url.pathname === "/api/gemini" && request.method === "POST") {
+      // a public site (no Access) only answers questions when ASK_PUBLIC is "1", so the
+      // Gemini key isn't open to the whole internet by accident
+      if (!auth.email && env.ASK_PUBLIC !== "1") return json({ detail: "Questions are switched off on this site." }, 403);
+      const { paid, free } = geminiKeys(env);
+      if (!paid && !free) return json({ detail: "GEMINI_API_KEY secret is not set on the worker" }, 500);
+      const model = MODELS[url.searchParams.get("model")] || MODELS.lite;
+      try {
+        const { r, used } = await generate(env, model, await request.arrayBuffer(), false);
+        return new Response(r.body, { status: r.status, headers: { "content-type": r.headers.get("content-type") || "application/json", "x-key": used } });
+      } catch (err) {
+        return json({ detail: "Could not reach Gemini: " + ((err && err.message) || err) }, 502);
+      }
+    }
+    if (url.pathname.startsWith("/api/")) return json({ detail: "Not found" }, 404);
+    return env.ASSETS.fetch(request);
+  },
+};
+
+// ------------------------------------------------------------------ access
+// The same check as the transcriber's: with ACCESS_TEAM, ACCESS_AUD and ALLOWED_EMAIL set,
+// every request must carry a valid Cloudflare Access login of an allowed email. With them
+// left empty the site is public.
+
+let certCache = { team: "", at: 0, keys: [] };
+
+async function getKeys(team, force) {
+  if (!force && certCache.team === team && Date.now() - certCache.at < 3600_000) return certCache.keys;
+  const r = await fetch(`https://${team}/cdn-cgi/access/certs`);
+  if (!r.ok) throw new Error("could not load Access certificates");
+  const data = await r.json();
+  certCache = { team, at: Date.now(), keys: data.keys || [] };
+  return certCache.keys;
+}
+
+function b64urlBytes(s) {
+  s = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+}
+
+// ALLOWED_EMAIL holds one email or several, separated by commas. The first one is
+// the original owner: transcripts saved before libraries were separated are theirs.
+function allowedEmails(env) {
+  return String(env.ALLOWED_EMAIL || "").toLowerCase().split(/[\s,;]+/).filter(Boolean);
+}
+function isLocalDev(env, url) {
+  return (url.hostname === "localhost" || url.hostname === "127.0.0.1") && env.DEV_NO_AUTH === "1";
+}
+function primaryEmail(env, url) {
+  return allowedEmails(env)[0] || (isLocalDev(env, url) ? "dev@local" : "");
+}
+
+// -> { ok, email } where email is who is signed in (each person has their own library)
+async function checkAccess(request, env, url) {
+  if (isLocalDev(env, url)) {
+    // local testing only: x-dev-email pretends to be someone else
+    const as = (request.headers.get("x-dev-email") || "").trim().toLowerCase();
+    return { ok: true, email: as || primaryEmail(env, url) };
+  }
+
+  const team = (env.ACCESS_TEAM || "").replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  const aud = env.ACCESS_AUD || "";
+  const allowed = allowedEmails(env);
+  if (!team && !aud) return { ok: true, email: "" };      // public site
+  if (!team || !aud || !allowed.length) {
+    return { ok: false, message: "Locked: Cloudflare Access is only half set up (ACCESS_TEAM, ACCESS_AUD and ALLOWED_EMAIL are all needed)." };
+  }
+
+  const denied = { ok: false, message: "Access denied." };
+  const token = request.headers.get("cf-access-jwt-assertion");
+  if (!token) return denied;
+  const parts = token.split(".");
+  if (parts.length !== 3) return denied;
+  try {
+    const dec = new TextDecoder();
+    const header = JSON.parse(dec.decode(b64urlBytes(parts[0])));
+    const payload = JSON.parse(dec.decode(b64urlBytes(parts[1])));
+    if (header.alg !== "RS256") return denied;
+
+    let keys = await getKeys(team, false);
+    let jwk = keys.find((k) => k.kid === header.kid);
+    if (!jwk) {
+      keys = await getKeys(team, true);
+      jwk = keys.find((k) => k.kid === header.kid);
+    }
+    if (!jwk) return denied;
+
+    const key = await crypto.subtle.importKey(
+      "jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]
+    );
+    const valid = await crypto.subtle.verify(
+      "RSASSA-PKCS1-v1_5", key, b64urlBytes(parts[2]),
+      new TextEncoder().encode(parts[0] + "." + parts[1])
+    );
+    if (!valid) return denied;
+
+    const now = Math.floor(Date.now() / 1000);
+    const auds = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+    if (!auds.includes(aud)) return denied;
+    if (payload.iss !== `https://${team}`) return denied;
+    if (!payload.exp || payload.exp < now) return denied;
+    const email = String(payload.email || "").toLowerCase();
+    if (!email || !allowed.includes(email)) return denied;
+    return { ok: true, email };
+  } catch {
+    return denied;
+  }
+}
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8" },
+  });
+}
+
+// ------------------------------------------------------------- gemini keys
+
+// trimmed: a secret pasted or piped in can carry an invisible line break
+function geminiKeys(env) {
+  return { paid: (env.GEMINI_API_KEY || "").trim(), free: (env.GEMINI_FREE_KEY || "").trim() };
+}
+
+// Once the free key's daily limit is used up, skip it for a while instead of asking
+// it first every time (per worker instance; it only saves a quick refused call).
+const freeResting = new Map(); // model -> time (ms) until the free key is tried again
+
+// The free tier said no because of its limits (or the model isn't free): try the paid key.
+function freeRefused(status, text) {
+  if (status === 429 || status === 403) return true;
+  return status === 400 && /billing|free.?tier|quota|not available/i.test(text);
+}
+
+// -> { r: Response, used: "free" | "paid" }
+async function generate(env, model, body, paidOnly) {
+  const { paid, free } = geminiKeys(env);
+  const send = (key) => fetch(`${GEMINI}${model}:generateContent`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": key },
+    body: body.slice(0),
+  });
+  if (free && !(paidOnly && paid) && !((freeResting.get(model) || 0) > Date.now())) {
+    const r = await send(free);
+    if (r.ok || !paid) return { r, used: "free" };
+    const text = await r.text();
+    if (!freeRefused(r.status, text)) {
+      return { r: new Response(text, { status: r.status, headers: r.headers }), used: "free" };
+    }
+    if (/per.?day/i.test(text)) freeResting.set(model, Date.now() + 3600_000);
+  }
+  return { r: await send(paid), used: "paid" };
+}
+

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Shiur Transcriber">
+  <rect width="64" height="64" rx="14" fill="#16305c"/>
+  <!-- a microphone whose sound becomes lines of text; the gold line is the Hebrew -->
+  <rect x="13" y="11" width="13" height="23" rx="6.5" fill="#b8924a"/>
+  <g fill="none" stroke="#faf6ec" stroke-width="2.6" stroke-linecap="round">
+    <path d="M9 28.5a10.5 10.5 0 0 0 21 0"/>
+    <path d="M19.5 39v7.5M13.5 47h12"/>
+  </g>
+  <g fill="#faf6ec">
+    <rect x="35" y="16" width="20" height="4" rx="2"/>
+    <rect x="35" y="32" width="20" height="4" rx="2"/>
+    <rect x="35" y="40" width="11" height="4" rx="2"/>
+  </g>
+  <rect x="40" y="24" width="15" height="4" rx="2" fill="#b8924a"/>
+</svg>

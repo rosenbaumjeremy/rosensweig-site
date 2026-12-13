@@ -1,0 +1,11 @@
+/* This site only shows Rabbi Rosensweig's shiurim: the transcriber's controls for
+   transcribing, writing, renaming, moving and deleting are hidden. */
+#view-new, #view-batch,
+#renameBtn, .shiur-tools .folder-pick, #shiurDelete,
+#newFolder, #homeNewFolder, #folderActions,
+#selBar .folder-pick, #selWrite, #selDelete,
+#who { display: none !important; }
+
+.brand h1 [lang="he"] { font-family: var(--serif); font-size: 1.12em; }
+.player-bar .pagelink { flex: none; font-size: 14px; color: var(--orange-text); text-decoration: none; padding: 0 6px; }
+.player-bar .pagelink:hover { text-decoration: underline; }

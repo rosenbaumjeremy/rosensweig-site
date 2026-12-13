@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rabbi Rosensweig על הש״ס</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#16305c">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="site.css">
+<script src="shim.js"></script>
+</head>
+<body>
+
+<!-- icons (Lucide, ISC licence), one colour per part of a shiur -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+    <symbol id="i-flow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M12 8v4"/><path d="M5 16v-2a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-phones" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></symbol>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <a class="brand" href="#library">
+    <img class="mark" src="icon.svg" alt="">
+    <div>
+      <h1>Rabbi Rosensweig <span lang="he">על הש״ס</span></h1>
+      <p class="sub">Shiurim · <span lang="he">תלמיד מובהק</span> · summaries · <span lang="he">מראה מקומות</span></p>
+    </div>
+  </a>
+  <div class="topbar-actions">
+    <nav class="tabs" aria-label="Sections">
+      
+      <a href="#library" data-nav="library">Library</a>
+    </nav>
+    <form class="topsearch" id="topSearch" role="search">
+      <input type="search" id="topSearchInput" placeholder="Search shiurim…" aria-label="Search shiurim" autocomplete="off">
+    </form>
+    <span class="who" id="who" title="Signed in as"></span>
+  </div>
+</header>
+
+<main>
+  <div class="banner error" id="error" hidden></div>
+
+  <!-- ============================================================ new shiur -->
+  <section id="view-new" class="view" hidden>
+    <div class="lib">
+      <aside class="folders">
+        <h3>Folders</h3>
+        <div id="homeFolderList"></div>
+        <button class="btn ghost small newfolder" id="homeNewFolder">+ New folder</button>
+      </aside>
+      <div class="lib-main">
+    <div class="card intro">
+      <h2>Transcribe a shiur</h2>
+      <p class="muted small">Each language in its own script. After the transcript you can also get a summary, a flow chart, the מראה מקומות and תלמיד מובהק notes.</p>
+
+      <div class="field-row">
+        <input type="text" id="audioUrl" autocomplete="off" placeholder="Paste a shiur link (YUTorah, TorahAnytime, OU, Kol Halashon…) or an audio link">
+        <button class="btn" id="go">Transcribe</button>
+      </div>
+      <div class="upload-row">
+        or <button type="button" class="linkbtn" id="uploadBtn">choose an audio file</button>
+        <input type="file" id="fileInput" accept="audio/*,video/mp4,.m4a,.mp3,.wav,.ogg,.opus,.flac,.aac" hidden>
+        <span class="recor">· or</span>
+        <button type="button" class="recbtn" id="recBtn"><span class="rdot" aria-hidden="true"></span>Record the shiur</button>
+        <span id="fileName"></span>
+      </div>
+
+      <!-- recording in progress -->
+      <div class="recorder" id="recorder" hidden>
+        <span class="rec-live" aria-hidden="true"></span>
+        <span class="rec-time" id="recTime" aria-live="off">0:00</span>
+        <span class="rec-level" title="Sound level"><span id="recLevel"></span></span>
+        <span class="rec-state" id="recState">Recording</span>
+        <span class="grow"></span>
+        <button type="button" class="btn ghost small" id="recPause">Pause</button>
+        <button type="button" class="btn small rec-stop" id="recStop">■ Stop &amp; transcribe</button>
+      </div>
+      <p class="rec-note" id="recNote" hidden>Keep this page open and the phone unlocked until you press Stop. The recording is saved on this device as it goes.</p>
+
+      <!-- a recording left over from a reload or crash -->
+      <div class="rec-recover" id="recRecover" hidden>
+        <span id="recRecoverText"></span>
+        <span class="rec-recover-btns">
+          <button type="button" class="btn small" id="recUse">Use it</button>
+          <button type="button" class="btn ghost small" id="recDiscard">Discard</button>
+        </span>
+      </div>
+
+      <details class="options">
+        <summary>Options</summary>
+        <div class="opts-grid">
+          <label class="opt"><span>Save to folder</span>
+            <select id="saveFolder"></select>
+          </label>
+          <label class="opt"><span>Model</span>
+            <select id="model">
+              <option value="flash" selected>Gemini Flash (recommended)</option>
+              <option value="pro">Gemini Pro — most accurate, costs more</option>
+            </select>
+          </label>
+          <label class="opt"><span>Gemini key</span>
+            <span class="b-check"><input type="checkbox" id="usePaidKey"> Use paid key (skip the free key)</span>
+          </label>
+          <label class="opt"><span>Source</span>
+            <input type="text" id="sources" autocomplete="off" placeholder="Optional Sefaria ref: Berakhot 2a or ברכות ב. (several: separate with ;)">
+          </label>
+          <p class="hint">Pulls the text (plus Rashi &amp; Tosafot) from Sefaria so quoted lines are spelled exactly right.</p>
+          <label class="opt"><span>Notes</span>
+            <input type="text" id="notes" autocomplete="off" placeholder="Optional: speaker, topic, unusual names">
+          </label>
+          <label class="opt"><span>Hebrew words</span>
+            <select id="scriptStyle">
+              <option value="hebrew" selected>Always in Hebrew script (the גמרא asks a קשיא)</option>
+              <option value="translit">Quotes in Hebrew, single words transliterated</option>
+            </select>
+          </label>
+        </div>
+      </details>
+
+      <div class="status" id="status" hidden><div class="spinner"></div><span id="statusText"></span></div>
+    </div>
+
+    <div class="features" aria-label="What each shiur gets">
+      <div class="feat c-blue"><svg class="ico" aria-hidden="true"><use href="#i-wave"/></svg><b>Transcript</b><span>Full, searchable, every line plays</span></div>
+      <div class="feat c-teal"><svg class="ico" aria-hidden="true"><use href="#i-pen"/></svg><b lang="he">תלמיד מובהק</b><span>A student's notes that follow the shiur step by step</span></div>
+      <div class="feat c-indigo"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><b>Summary</b><span>The flow of the shiur and its conclusions, point by point</span></div>
+      <div class="feat c-purple"><svg class="ico" aria-hidden="true"><use href="#i-flow"/></svg><b>Visual summary</b><span>Flow chart of the קושיות, answers and מחלוקות</span></div>
+      <div class="feat c-green"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><b>Sources</b><span>מראה מקומות linked to ספריא</span></div>
+      <div class="feat c-orange"><svg class="ico" aria-hidden="true"><use href="#i-phones"/></svg><b>Audio</b><span>Listen and jump to any moment</span></div>
+      <div class="feat c-pink wide"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg><b lang="he">שקלא וטריא</b><span>Questions answered from the recording, with the times to hear it</span></div>
+    </div>
+
+    <div class="card routine c-teal" id="routineCard">
+      <button type="button" class="routine-head" id="routineToggle" aria-expanded="true" aria-controls="routineBody">
+        <span class="routine-badge"><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg></span>
+        <h3>Daily routine</h3>
+        <span class="muted small" id="routineSum"></span>
+        <span class="routine-chev" aria-hidden="true"></span>
+      </button>
+      <div id="routineBody">
+      <p class="muted small routine-what">Paste a list of shiur links. One is transcribed each day, starting at 10:30 Israel time, with its summary, flow chart, מראה מקומות and (if ticked) תלמיד מובהק notes, and is waiting in your Library by the afternoon. Nothing needs to stay open.</p>
+      <ol class="routine-list" id="routineList"></ol>
+      <div class="routine-shift" id="routineShift" hidden>
+        <button type="button" class="btn ghost small" id="routineEarlier" title="Move every waiting shiur one day earlier">↑ All one day earlier</button>
+        <button type="button" class="btn ghost small" id="routineLater" title="Move every waiting shiur one day later">↓ All one day later</button>
+      </div>
+      <p class="muted small" id="routineEmpty" hidden>Nothing on the routine yet.</p>
+      <details class="routine-add">
+        <summary>Add shiurim</summary>
+        <form id="routineForm">
+          <textarea id="routineUrls" rows="5" placeholder="One link per line, in the order to do them:&#10;https://www.yutorah.org/lectures/…&#10;https://www.yutorah.org/lectures/…" aria-label="Shiur links, one per line"></textarea>
+          <div class="routine-opts">
+            <label class="opt"><span>Starting</span><input type="date" id="routineStart"></label>
+            <label class="opt"><span>Save to folder</span><select id="routineFolder"></select></label>
+            <label class="opt"><span>Model</span>
+              <select id="routineModel">
+                <option value="flash" selected>Gemini Flash</option>
+                <option value="pro">Gemini Pro (costs more)</option>
+              </select>
+            </label>
+            <label class="opt"><span>Notes</span>
+              <span class="b-check"><input type="checkbox" id="routineTalmid" checked> <span class="nowrap"><span lang="he">תלמיד מובהק</span> notes</span></span>
+            </label>
+            <button class="btn" id="routineAddBtn">Add to the routine</button>
+          </div>
+        </form>
+      </details>
+      </div>
+    </div>
+
+    <div class="recent" id="recentBlock" hidden>
+      <div class="section-head"><h3>Recent</h3><a href="#library">Open the library →</a></div>
+      <div id="recentList" class="list"></div>
+    </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ one shiur -->
+  <section id="view-shiur" class="view" hidden>
+    <div class="shiur-head">
+      <div class="shiur-title-row">
+        <img class="shiur-pic" id="shiurPic" alt="" referrerpolicy="no-referrer" hidden>
+        <h2 id="shiurTitle"></h2>
+        <button class="iconbtn" id="renameBtn" title="Rename" aria-label="Rename">✎</button>
+      </div>
+      <div class="shiur-meta" id="shiurMeta"></div>
+      <div class="shiur-tools">
+        <label class="folder-pick">📁 <select id="shiurFolder" aria-label="Folder"></select></label>
+        <button class="btn" id="shiurExport">Export &amp; send</button>
+        <button class="btn ghost asktoggle" id="askToggle" aria-controls="askPanel" aria-expanded="false" title="Ask questions about this shiur"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg><span lang="he">שקלא וטריא</span></button>
+        <span class="grow"></span>
+        <button class="iconbtn trash" id="shiurDelete" title="Delete this shiur" aria-label="Delete this shiur"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
+      </div>
+    </div>
+
+    <div class="player-bar" id="playerPanel" hidden>
+      <span class="player-ico" title="Audio"><svg class="ico" aria-hidden="true"><use href="#i-phones"/></svg></span>
+      <audio id="player" controls preload="metadata"></audio>
+    </div>
+    <p class="note" id="noAudioNote" hidden>The audio was a file on your device, so it isn't stored here. Choose it again on “New shiur” to listen.</p>
+
+    <nav class="subtabs" role="tablist">
+      <button role="tab" data-tab="transcript" class="on c-blue"><svg class="ico" aria-hidden="true"><use href="#i-wave"/></svg>Transcript</button>
+      <button role="tab" data-tab="talmid" class="c-teal"><svg class="ico" aria-hidden="true"><use href="#i-pen"/></svg><span lang="he">תלמיד מובהק</span></button>
+      <button role="tab" data-tab="summary" class="c-indigo"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Summary</button>
+      <button role="tab" data-tab="chart" class="c-purple"><svg class="ico" aria-hidden="true"><use href="#i-flow"/></svg>Visual summary</button>
+      <button role="tab" data-tab="sources" class="c-green"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span lang="he">מראה מקומות</span> <span class="count" id="srcCount"></span></button>
+    </nav>
+
+    <div class="card tabpanel" data-panel="transcript" data-c="blue">
+      <div class="panel-tools">
+        <span class="muted small">Click a line to play from there.</span>
+        <button class="btn ghost small" id="copyTranscript">Copy</button>
+      </div>
+      <div id="segments"></div>
+    </div>
+
+    <div class="card tabpanel" data-panel="talmid" data-c="teal" hidden>
+      <div id="talmidArea"></div>
+    </div>
+
+    <div class="card tabpanel" data-panel="summary" data-c="indigo" hidden>
+      <div id="summaryArea"></div>
+    </div>
+
+    <div class="card tabpanel" data-panel="chart" data-c="purple" hidden>
+      <div id="chartArea"></div>
+    </div>
+
+    <div class="card tabpanel" data-panel="sources" data-c="green" hidden>
+      <div id="sourcesArea"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ batch -->
+  <section id="view-batch" class="view" hidden>
+    <div class="banner error" id="bError" hidden></div>
+    <div class="card intro">
+      <h2>Transcribe many shiurim at once</h2>
+      <p class="muted small">Sent to Gemini as a batch: half the price of transcribing them one by one.
+        The transcripts come back within 24 hours (often much sooner) and are saved to the library
+        by themselves when this page is open. Batches always use the paid key.</p>
+      <textarea id="bLinks" class="b-links" rows="7" spellcheck="false"
+        placeholder="Paste shiur links, one per line (YUTorah, TorahAnytime, OU, Kol Halashon… or audio links)"></textarea>
+      <div class="upload-row">
+        or <button type="button" class="linkbtn" id="bChoose">choose audio files</button>
+        <input type="file" id="bFiles" multiple accept="audio/*,video/mp4,.m4a,.mp3,.wav,.ogg,.opus,.flac,.aac" hidden>
+        <span id="bPicked"></span>
+      </div>
+      <div class="opts-grid">
+        <label class="opt"><span>Save to folder</span><select id="bFolder"></select></label>
+        <label class="opt"><span>Model</span>
+          <select id="bModel">
+            <option value="flash" selected>Gemini Flash (recommended)</option>
+            <option value="pro">Gemini Pro — most accurate, costs more</option>
+          </select>
+        </label>
+        <label class="opt"><span>Notes</span>
+          <input type="text" id="bNotes" autocomplete="off" placeholder="Optional, for all of them: speaker, topic, unusual names">
+        </label>
+        <label class="opt"><span>Hebrew words</span>
+          <select id="bScript">
+            <option value="hebrew" selected>Always in Hebrew script (the גמרא asks a קשיא)</option>
+            <option value="translit">Quotes in Hebrew, single words transliterated</option>
+          </select>
+        </label>
+        <label class="opt"><span>Summaries</span>
+          <span class="b-check"><input type="checkbox" id="bSummarize" checked> Also write the summary and מראה מקומות (as a second batch)</span>
+        </label>
+        <label class="opt"><span lang="he">תלמיד מובהק</span>
+          <span class="b-check"><input type="checkbox" id="bTalmid" checked> <span>Also write the <span lang="he">תלמיד מובהק</span> notes (in the same second batch)</span></span>
+        </label>
+      </div>
+      <div class="field-row"><button class="btn" id="bStart">Send as a batch</button></div>
+      <div id="bProgressBox" hidden>
+        <p class="note" id="bProgressNote"></p>
+        <div id="bProgress" class="bp-list"></div>
+      </div>
+    </div>
+
+    <div class="section-head"><h3>Batches</h3></div>
+    <div id="bJobs" class="list"></div>
+  </section>
+
+  <!-- ============================================================ library -->
+  <section id="view-library" class="view" hidden>
+    <div class="lib">
+      <aside class="folders">
+        <h3>Folders</h3>
+        <div id="folderList"></div>
+        <button class="btn ghost small newfolder" id="newFolder">+ New folder</button>
+      </aside>
+
+      <div class="lib-main">
+        <div class="lib-head">
+          <div class="lib-title-row">
+            <h2 id="libTitle">All shiurim</h2>
+            <span class="folder-actions" id="folderActions" hidden>
+              <button class="btn ghost small" id="addSubfolder" title="Make a folder inside this one">+ Subfolder</button>
+              <button class="btn ghost small" id="renameFolder">Rename</button>
+              <button class="iconbtn trash" id="deleteFolder" title="Delete this folder" aria-label="Delete this folder"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
+            </span>
+          </div>
+          <div class="lib-controls">
+            <input type="search" id="libSearch" placeholder="Search titles, summaries, notes, sources and transcripts…" autocomplete="off">
+            <div class="seg" role="group" aria-label="Show">
+              <button data-mode="list" class="on">Transcripts</button>
+              <button data-mode="overviews">Overviews</button>
+              <button data-mode="summaries">Summaries</button>
+              <button data-mode="charts">Flow charts</button>
+              <button data-mode="talmid" lang="he">תלמיד מובהק</button>
+              <button data-mode="both">All</button>
+            </div>
+          </div>
+          <div class="lib-count-row"><span class="muted small" id="libCount"></span><span id="libExpand" hidden></span></div>
+        </div>
+        <div id="libList" class="list"></div>
+      </div>
+    </div>
+
+    <div class="selbar" id="selBar" hidden>
+      <span id="selCount"></span>
+      <button class="linkbtn" id="selAll">Select all</button>
+      <button class="linkbtn" id="selClear">Clear</button>
+      <span class="grow"></span>
+      <label class="folder-pick">Move to <select id="selMove"></select></label>
+      <button class="btn" id="selExport"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 3v18"/><path d="M11.5 8h4.5M11.5 12h4.5"/><path d="M2.5 7h3M2.5 12h3M2.5 17h3"/></svg>Create notebook</button>
+      <button class="btn ghost" id="selWrite"><svg class="ico" aria-hidden="true"><use href="#i-pen"/></svg>Write notes…</button>
+      <button class="iconbtn trash" id="selDelete" title="Delete the selected shiurim" aria-label="Delete the selected shiurim"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
+    </div>
+  </section>
+</main>
+
+<!-- ============================================================ export dialog -->
+<dialog id="exportDlg" class="dlg">
+  <form method="dialog" id="exportForm">
+    <h3 id="exportTitle">Export &amp; send</h3>
+    <p class="muted small" id="exportWhat"></p>
+    <fieldset id="orderBox" class="orderbox" hidden>
+      <legend>Order in the notebook</legend>
+      <div class="order-sort">Sort:
+        <button type="button" class="linkbtn" data-sort="title">by title</button> ·
+        <button type="button" class="linkbtn" data-sort="date">oldest first</button>
+      </div>
+      <ol id="orderList" class="orderlist"></ol>
+    </fieldset>
+    <fieldset>
+      <legend>Include</legend>
+      <label><input type="checkbox" name="summary" checked> Summary</label>
+      <label><input type="checkbox" name="talmid"> <span lang="he">תלמיד מובהק</span> notes</label>
+      <label><input type="checkbox" name="chart" checked> Visual summary (flow chart)</label>
+      <div class="chart-place" id="chartPlace" hidden>
+        <label><input type="radio" name="chartPlace" value="each" checked> after each shiur</label>
+        <label><input type="radio" name="chartPlace" value="appendix"> all together at the end (appendix)</label>
+      </div>
+      <label><input type="checkbox" name="sources" checked> <span lang="he">מראה מקומות</span></label>
+      <label><input type="checkbox" name="transcript"> Full transcript</label>
+    </fieldset>
+    <fieldset>
+      <legend>Format</legend>
+      <label><input type="radio" name="format" value="pdf" checked> PDF</label>
+      <label><input type="radio" name="format" value="docx"> Word</label>
+    </fieldset>
+    <div class="dlg-actions">
+      <button type="button" class="btn ghost" data-act="download">⬇ Download</button>
+      <button type="button" class="btn wa" data-act="whatsapp">WhatsApp</button>
+      <button type="button" class="btn" data-act="email">✉ Email</button>
+    </div>
+    <p class="note" id="exportNote"></p>
+    <button type="submit" class="dlg-close" aria-label="Close">×</button>
+  </form>
+</dialog>
+
+<!-- ============================================================ are you sure? -->
+<dialog id="sureDlg" class="dlg sure" aria-labelledby="sureTitle">
+  <form method="dialog">
+    <div class="sure-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></div>
+    <h3 id="sureTitle">Are you sure?</h3>
+    <p id="sureText"></p>
+    <div class="dlg-actions">
+      <button type="submit" class="btn ghost" value="no" autofocus>Cancel</button>
+      <button type="submit" class="btn btn-bad" value="yes" id="sureOk">Delete</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ============================================================ a question with choices -->
+<dialog id="askDlg" class="dlg sure ask" aria-labelledby="askTitle">
+  <form method="dialog">
+    <h3 id="askTitle"></h3>
+    <p id="askText"></p>
+    <div class="dlg-actions ask-actions" id="askBtns"></div>
+    <button type="submit" class="dlg-close" value="" aria-label="Cancel">×</button>
+  </form>
+</dialog>
+
+<!-- Library: write notes / summaries for the selected shiurim -->
+<dialog id="writeDlg" class="dlg sure ask" aria-labelledby="writeTitle">
+  <form method="dialog" id="writeForm">
+    <h3 id="writeTitle">Write for the selected shiurim</h3>
+    <p class="muted small">Only where it is missing: shiurim that already have it are skipped.</p>
+    <div class="extras">
+      <label><input type="checkbox" name="talmid" checked> <span><b lang="he">תלמיד מובהק</b> notes <span class="muted" id="wNeedTalmid"></span></span></label>
+      <label><input type="checkbox" name="summary"> <span><b>Summary</b>, <span lang="he">מראה מקומות</span> &amp; visual summary <span class="muted" id="wNeedSummary"></span></span></label>
+      <label><input type="checkbox" name="chart"> <span><b>Visual summary</b> for shiurim summarized before flow charts existed <span class="muted" id="wNeedChart"></span></span></label>
+    </div>
+    <fieldset class="whow">
+      <legend>How</legend>
+      <label><input type="radio" name="how" value="now" checked> <span><b>Now</b> – a few minutes; keep this page open</span></label>
+      <label><input type="radio" name="how" value="batch"> <span><b>Half price</b> – as a Gemini batch, ready within 24 hours; saved while the Batch page is open</span></label>
+    </fieldset>
+    <p class="small" id="writeCost"></p>
+    <div class="wprog" id="writeProgress" hidden></div>
+    <div class="dlg-actions">
+      <button class="btn" type="button" id="writeGo">Write</button>
+    </div>
+    <button type="submit" class="dlg-close" value="" aria-label="Close">×</button>
+  </form>
+</dialog>
+
+<!-- what else to write after the transcript (New shiur → Transcribe) -->
+<dialog id="extrasDlg" class="dlg sure ask" aria-labelledby="extrasTitle">
+  <form method="dialog">
+    <h3 id="extrasTitle">What should Gemini write after the transcript?</h3>
+    <div class="extras">
+      <label><input type="checkbox" name="summary"> <span><b>Summary</b> and <span lang="he">מראה מקומות</span></span></label>
+      <label><input type="checkbox" name="chart"> <span><b>Visual summary</b> (flow chart)</span></label>
+      <label><input type="checkbox" name="talmid"> <span><b lang="he">תלמיד מובהק</b> notes: a student's notes that follow the shiur step by step</span></label>
+      <p class="muted small">Summary and visual summary together are one Gemini request; the notes are one more.
+        Anything not ticked can be written later from the shiur's tabs.
+        <button type="button" class="linkbtn" id="extrasAll">Tick all</button> ·
+        <button type="button" class="linkbtn" id="extrasNone">Clear</button></p>
+    </div>
+    <div class="dlg-actions">
+      <button class="btn" value="go">Transcribe</button>
+    </div>
+    <button type="submit" class="dlg-close" value="" aria-label="Cancel">×</button>
+  </form>
+</dialog>
+
+<!-- ============================================================ ask this shiur -->
+<aside class="askpanel" id="askPanel" aria-label="שקלא וטריא: ask about this shiur" hidden>
+  <div class="ask-head">
+    <span class="ask-badge"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></span>
+    <h3 lang="he">שקלא וטריא</h3>
+    <button type="button" class="linkbtn small" id="askClear" hidden>New conversation</button>
+    <button type="button" class="dlg-close ask-close" id="askClose" aria-label="Close">×</button>
+  </div>
+  <div class="ask-log" id="askLog" aria-live="polite"></div>
+  <form class="ask-form" id="askForm">
+    <textarea id="askInput" rows="1" dir="auto" placeholder="Ask a question… (שאלה בעברית גם טוב)" aria-label="Your question"></textarea>
+    <button type="submit" class="btn" id="askSend" aria-label="Send"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </form>
+  <p class="ask-foot">Gemini Flash-Lite answers from the transcript; check the moments it points to.</p>
+</aside>
+
+<div class="toast" id="toast" hidden></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  // Rabbi Rosensweig על הש״ס. Workers Builds: pushing to main deploys.
+  "name": "rosensweig-site",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./site",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "vars": {
+    // Leave both empty for a public site. To lock it to a few people, turn on Cloudflare
+    // Access (see README.md) and fill these in, and set the ALLOWED_EMAIL secret.
+    "ACCESS_TEAM": "",
+    "ACCESS_AUD": "",
+    // "1" lets anyone on a public site ask שקלא וטריא questions, on your Gemini key
+    "ASK_PUBLIC": ""
+  }
+  // Secrets (npx wrangler secret put NAME), never in this file:
+  //   GEMINI_API_KEY  - for שקלא וטריא (the same key as the transcriber's is fine)
+  //   GEMINI_FREE_KEY - optional: a free-tier key, tried first
+  //   ALLOWED_EMAIL   - only with Access: the emails allowed in, comma-separated
+}
