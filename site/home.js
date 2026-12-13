@@ -62,12 +62,4 @@
     img.src = r.photo;
   })().catch(() => {});
 
-  $("homeSearch").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const q = $("homeSearchInput").value.trim();
-    if (!q) return;
-    $("libSearch").value = q;
-    $("libSearch").dispatchEvent(new Event("input"));
-    location.hash = "#library";
-  });
 })();

@@ -925,7 +925,7 @@ function renderChartPanel(t) {
         (t.audio ? " to hear that part of the shiur." : " to see it in the transcript.")));
     if (activeTab === "chart") requestAnimationFrame(drawChart);
   } else if (t.analyzing || t.charting) {
-    area.appendChild(pendingBox("Drawing the visual summary…"));
+    area.appendChild(pendingBox("Drawing the flow charts…"));
   } else if (t.summary) {
     area.appendChild(makeBox("This shiur was summarized before flow charts existed.", "Make the flow chart", () => runChart(t)));
   } else {
@@ -1531,7 +1531,7 @@ async function fillLibCharts(slots) {
     const chart = charts.get(it.id);
     if (!chart) {
       box.appendChild(el("div", "muted", it.summary || it.has_summary
-        ? "No visual summary yet." : "No summary or visual summary yet — coming soon."));
+        ? "No flow charts yet." : "No summary or flow charts yet — coming soon."));
       continue;
     }
     const open = (sec) => { location.hash = `#s/${it.id}/${Math.floor(sec || 0)}`; };

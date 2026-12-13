@@ -55,30 +55,13 @@
     <div class="card home-hero">
       <div class="home-who">
         <h2>Rabbi Michael Rosensweig</h2>
-        <p class="home-lead"><span lang="he">שיעורים על הש״ס</span> — every shiur with its transcript, notes, summary, study cards and <span lang="he">מראה מקומות</span>.</p>
-        <form class="home-search" id="homeSearch" role="search">
-          <input type="search" id="homeSearchInput" placeholder="Search every shiur — a topic, a source, a word…  חיפוש" aria-label="Search the shiurim" autocomplete="off">
-          <button class="btn">Search</button>
-        </form>
+        <p class="home-lead"><span lang="he">שיעורים על הש״ס</span> — every shiur with its recording, transcript, notes, summary, flow charts and <span lang="he">מראה מקומות</span>.</p>
       </div>
     </div>
 
     <div class="section-head"><h3 class="home-h"><span lang="he">מסכתות</span></h3><a href="#library">All shiurim →</a></div>
     <div class="mgrid" id="homeMasechtos"></div>
 
-    <div class="section-head"><h3 class="home-h">What you can do here</h3></div>
-    <div class="features home-feats" aria-label="What each shiur has">
-      <div class="feat c-orange"><svg class="ico" aria-hidden="true"><use href="#i-phones"/></svg><b>Listen</b><span>The recording, from any moment</span></div>
-      <div class="feat c-blue"><svg class="ico" aria-hidden="true"><use href="#i-wave"/></svg><b>Transcript</b><span>Every word of the shiur, with its times</span></div>
-      <div class="feat c-teal"><svg class="ico" aria-hidden="true"><use href="#i-pen"/></svg><b lang="he">תלמיד מובהק</b><span>A student's notes that follow the shiur step by step</span></div>
-      <div class="feat c-indigo"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><b>Summary</b><span>The flow of the shiur and its conclusions, point by point</span></div>
-      <div class="feat c-purple"><svg class="ico" aria-hidden="true"><use href="#i-flow"/></svg><b>Visual summary</b><span>Study cards: each question, the שיטות side by side and the נפקא מינות</span></div>
-      <div class="feat c-green"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><b>Sources</b><span>מראה מקומות linked to ספריא, with the text to read</span></div>
-      <div class="feat c-pink"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg><b lang="he">שקלא וטריא</b><span>Ask about a shiur; answers point to the moment it's said</span></div>
-      <div class="feat c-blue"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><b>Search</b><span>Titles, summaries, sources and every transcript at once</span></div>
-      <div class="feat c-indigo"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><b>Export &amp; send</b><span>Any shiur as a PDF or Word file</span></div>
-      <div class="feat c-teal"><svg class="ico" aria-hidden="true"><use href="#i-pen"/></svg><b>Create notebook</b><span>Tick shiurim in the library and get them as one book</span></div>
-    </div>
   </section>
 
 
@@ -246,7 +229,7 @@
       <button role="tab" data-tab="transcript" class="on c-blue"><svg class="ico" aria-hidden="true"><use href="#i-wave"/></svg>Transcript</button>
       <button role="tab" data-tab="talmid" class="c-teal"><svg class="ico" aria-hidden="true"><use href="#i-pen"/></svg><span lang="he">תלמיד מובהק</span></button>
       <button role="tab" data-tab="summary" class="c-indigo"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Summary</button>
-      <button role="tab" data-tab="chart" class="c-purple"><svg class="ico" aria-hidden="true"><use href="#i-flow"/></svg>Visual summary</button>
+      <button role="tab" data-tab="chart" class="c-purple"><svg class="ico" aria-hidden="true"><use href="#i-flow"/></svg>Flow Charts</button>
       <button role="tab" data-tab="sources" class="c-green"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span lang="he">מראה מקומות</span> <span class="count" id="srcCount"></span></button>
     </nav>
 
@@ -350,7 +333,7 @@
               <button data-mode="list" class="on">Transcripts</button>
               <button data-mode="overviews">Overviews</button>
               <button data-mode="summaries">Summaries</button>
-              <button data-mode="charts">Flow charts</button>
+              <button data-mode="charts">Flow Charts</button>
               <button data-mode="talmid" lang="he">תלמיד מובהק</button>
               <button data-mode="both">All</button>
             </div>
@@ -391,7 +374,7 @@
       <legend>Include</legend>
       <label><input type="checkbox" name="summary" checked> Summary</label>
       <label><input type="checkbox" name="talmid"> <span lang="he">תלמיד מובהק</span> notes</label>
-      <label><input type="checkbox" name="chart" checked> Visual summary (flow chart)</label>
+      <label><input type="checkbox" name="chart" checked> Flow Charts</label>
       <div class="chart-place" id="chartPlace" hidden>
         <label><input type="radio" name="chartPlace" value="each" checked> after each shiur</label>
         <label><input type="radio" name="chartPlace" value="appendix"> all together at the end (appendix)</label>
