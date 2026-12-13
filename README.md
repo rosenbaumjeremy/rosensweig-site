@@ -64,7 +64,10 @@ are unchanged:
   "DELETE FROM rosensweig_sugyos WHERE id = '<shiur id>'"`.
 - `data/ask-notes.json` – the notes of the "Ask Claude – Rabbi Rosensweig" page (its
   `notes.json`: a summary note and a תלמיד מובהק note per shiur). Claude pages can't fetch other
-  sites, so a daily scheduled task in Claude copies this file into the page when it has changed.
+  sites, so a daily scheduled task in Claude ("Rosensweig Ask page – daily notes") runs
+  `tools/ask_additions.py`: the notes that are new or changed since the page's fixed `notes.json`
+  go in its `additions.json`, which it publishes when it has changed. A note there replaces the
+  one with its id.
 
 It only reads the shiurim: every query is limited to the folder `LIBRARY_ROOT` of
 `LIBRARY_OWNER` (`wrangler.jsonc` → `vars`) and the folders inside it; nothing outside them is
