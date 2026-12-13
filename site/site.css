@@ -56,3 +56,45 @@
 [dir="rtl"] .ftoggle:not(.open) { transform: scaleX(-1); }
 #view-home .home-hero { margin-bottom: 18px; }
 @media (max-width: 760px) { #view-home .folders { order: 2; } }
+
+/* ---------- מפתח סוגיות (sugyos.js) ---------- */
+.sg-wrap { max-width: 980px; margin: 0 auto; }
+.sg-top { padding: 4px 0 10px; margin-bottom: 6px; }
+.sg-title { font: 700 clamp(28px, 4vw, 38px)/1.1 var(--serif); color: var(--accent); margin: 6px 0 4px; }
+.sg-lead { margin: 0 0 12px; color: var(--muted); font-family: var(--serif); font-size: 17px; }
+.sg-controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.sg-controls input { flex: 1 1 280px; min-width: 0; font-size: 16px; padding: 9px 14px; }
+.sg-seg { display: flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--card); }
+.sg-seg button { border: 0; background: none; padding: 7px 14px; font: inherit; font-family: var(--serif); font-size: 16px; color: var(--muted); cursor: pointer; }
+.sg-seg button.on { background: var(--accent); color: var(--card); }
+.sg-jump { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.sg-jump[hidden] { display: none; }
+.sg-jumpa { font: 600 16px/1 var(--serif); padding: 6px 12px; border-radius: 99px; background: var(--gold-soft); color: var(--accent); text-decoration: none; }
+.sg-jumpa:hover { background: var(--gold); color: var(--card); }
+.sg-mas { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px 6px; margin: 14px 0; scroll-margin-top: 84px; }
+.sg-mas-h { display: flex; align-items: baseline; gap: 10px; margin: 0 0 6px; border-bottom: 2px solid var(--gold-soft); padding-bottom: 6px; }
+.sg-mas-he { font: 700 28px/1.1 var(--serif); color: var(--accent); }
+.sg-mas-en { font-size: 14px; color: var(--muted); font-weight: 600; }
+.sg-row { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.sg-row:last-child { border-bottom: 0; }
+.sg-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.sg-daf { font: 700 14px/1 var(--serif); color: var(--gold); background: var(--gold-soft); padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
+.sg-name { font: 700 20px/1.35 var(--serif); color: var(--ink); }
+.sg-topics { font-family: var(--serif); font-size: 15.5px; color: var(--muted); margin: 4px 0 6px; line-height: 1.6; }
+.sg-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+.sg-chip { font: 600 14px/1 var(--serif); padding: 6px 10px; border-radius: 8px; border: 1px solid var(--accent-soft); background: var(--accent-soft); color: var(--accent); text-decoration: none; white-space: nowrap; }
+.sg-chip:hover { background: var(--accent); color: var(--card); }
+.sg-chip-m { font: 700 14px/1 var(--serif); color: var(--gold); margin-inline-start: 6px; }
+.sg-chip-m:first-child { margin-inline-start: 0; }
+.sg-more { border: 0; background: none; font: 600 14px/1 var(--serif); color: var(--muted); cursor: pointer; padding: 6px 4px; }
+.sg-more:hover { color: var(--accent); }
+.sg-detail { margin-top: 8px; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.sg-detail[hidden] { display: none; }
+.sg-shiur { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--bg, transparent); }
+.sg-shiur-t { font: 700 15px/1.3 var(--serif); text-decoration: none; }
+.sg-flow { margin: 4px 0 0; padding-left: 22px; text-align: left; font-family: inherit; font-size: 13.5px; color: var(--ink); line-height: 1.5; }
+.sg-flow li.sg-hit { background: var(--gold-soft); border-radius: 4px; }
+.sg-concepts { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px 18px; margin: 14px 0; }
+.sg-concept { display: grid; grid-template-columns: minmax(150px, 230px) 1fr; gap: 12px; align-items: center; }
+.sg-concept .sg-name { font-size: 18px; }
+@media (max-width: 600px) { .sg-concept { grid-template-columns: 1fr; gap: 2px; } .sg-mas { padding: 12px 12px 4px; } .sg-name { font-size: 18px; } }

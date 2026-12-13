@@ -42,7 +42,7 @@
   }
 
   function show() {
-    for (const v of ["view-new", "view-shiur", "view-library", "view-batch"]) { const x = $(v); if (x) x.hidden = true; }
+    for (const v of ["view-new", "view-shiur", "view-library", "view-batch", "view-sugyos"]) { const x = $(v); if (x) x.hidden = true; }
     $("view-home").hidden = false;
     document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === "home"));
     if (!drawn) draw().catch(() => {});

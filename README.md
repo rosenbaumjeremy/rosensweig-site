@@ -49,3 +49,11 @@ Export & send, Create notebook and שקלא וטריא are as they are there.
 The data is a copy, so new shiurim and summaries in the transcriber don't appear by
 themselves. To refresh: open the transcriber, export the "Rabbi Michael Rosensweig"
 folder (the same requests as listed above), replace `site/data/`, and push.
+
+## מפתח סוגיות (the "סוגיות" tab)
+The tab next to Library is an index of the סוגיות in the shiurim: per מסכת in daf order, each
+סוגיא with its topics and the shiurim that learn it ("פירוט" shows each shiur's flow), and a
+מפתח מושגים across the מסכתות. It is drawn by `site/sugyos.js` from `site/data/sugyos.json`.
+The index is written by hand in `tools/build_sugyos.py` (short keys: K5 = Kiddushin 5, BM, KT,
+Y, S, SD); after new shiurim are added to `site/data/`, add them there and run
+`python3 tools/build_sugyos.py` — it lists any shiur that is in no סוגיא yet.
