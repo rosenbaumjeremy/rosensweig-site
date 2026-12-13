@@ -12,10 +12,10 @@
 
 /* ---------- home page ---------- */
 .home-hero { display: flex; gap: 28px; align-items: center; padding: 28px; flex-wrap: wrap; }
-.home-pic { width: 168px; height: 200px; flex: none; border-radius: 14px; overflow: hidden; display: grid; place-items: center;
-  background: var(--accent); color: var(--gold); font: 700 34px/1 var(--serif); box-shadow: 0 10px 30px rgba(22, 48, 92, .18); }
-.home-pic.has-photo { background: var(--card); }
-.home-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.brand .rabbi-mark { width: 44px; height: 44px; flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+  background: var(--accent); color: var(--gold); font: 700 15px/1 var(--serif); box-shadow: 0 0 0 2px var(--gold-soft); }
+.brand .rabbi-mark.has-photo { background: var(--card); }
+.brand .rabbi-mark img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; display: block; }
 .home-who { flex: 1 1 320px; min-width: 0; }
 .home-who h2 { font-family: var(--serif); font-size: clamp(28px, 4vw, 40px); color: var(--accent); margin: 0 0 6px; line-height: 1.1; }
 .home-lead { margin: 0 0 16px; color: var(--muted); font-size: 16px; }
@@ -41,4 +41,4 @@
 .mcard-bar { height: 6px; border-radius: 99px; background: var(--gold-soft); margin: 8px 0 2px; overflow: hidden; }
 .mcard-bar span { display: block; height: 100%; background: var(--gold); border-radius: 99px; }
 .home-feats { margin-top: 4px; }
-@media (max-width: 600px) { .home-hero { padding: 20px; } .home-pic { width: 120px; height: 144px; font-size: 26px; } .home-search .btn { padding-inline: 12px; } }
+@media (max-width: 600px) { .home-hero { padding: 20px; } .home-search .btn { padding-inline: 12px; } }

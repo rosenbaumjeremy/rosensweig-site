@@ -10,15 +10,6 @@
     const data = window.__viewerData;
     if (!data) return;
     const { rows, list, conf } = await data.view();
-    // picture: data/masechtos.json names the file; until it's there, his initials
-    const pic = $("homePic"), photo = (conf.rabbi && conf.rabbi.photo) || "";
-    if (photo && !pic.dataset.tried) {
-      pic.dataset.tried = "1";
-      const img = new Image();
-      img.alt = (conf.rabbi && conf.rabbi.name) || "";
-      img.onload = () => { pic.textContent = ""; pic.classList.add("has-photo"); pic.appendChild(img); };
-      img.src = photo;
-    }
     const box = $("homeMasechtos");
     box.innerHTML = "";
     for (const m of list) {
@@ -56,6 +47,20 @@
     if (!drawn) draw().catch(() => {});
   }
   window.__showHome = show;
+
+  // the picture at the top left, in place of the transcriber's microphone: the file
+  // data/masechtos.json names; until it is there, his initials
+  (async () => {
+    const data = window.__viewerData;
+    if (!data) return;
+    const { conf } = await data.view();
+    const r = conf.rabbi || {}, mark = $("brandMark");
+    if (!mark || !r.photo) return;
+    const img = new Image();
+    img.alt = r.name || "";
+    img.onload = () => { mark.textContent = ""; mark.classList.add("has-photo"); mark.appendChild(img); };
+    img.src = r.photo;
+  })().catch(() => {});
 
   $("homeSearch").addEventListener("submit", (e) => {
     e.preventDefault();
