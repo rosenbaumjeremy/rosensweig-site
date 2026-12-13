@@ -133,50 +133,9 @@ INDEX = {
 }
 
 # ------------------------------------------------------------------ מפתח מושגים
-CONCEPTS = [
-  ["אונס", "KT7-11 SD1"],
-  ["אנינות ואבלות", "KT15-17 K3"],
-  ["ברכת אירוסין", "K1-3 KT3 KT23"],
-  ["ברכת חתנים ושבע ברכות", "KT22-25"],
-  ["ברכת המצוה", "K2-3 Y6 KT23"],
-  ["בני נח", "BM2 K14 Y4-5"],
-  ["גט וגירושין", "K1 K4-5 KT8-12 Y20-21"],
-  ["דחויה והותרה", "Y2 Y13-18"],
-  ["דעת בקנינים ובאישות", "K4-7 KT2-3"],
-  ["דרכיה דרכי נועם", "K4 Y25"],
-  ["האב ובתו", "K7 K14-16 KT2-3"],
-  ["הודאת בעל דין", "BM21-23"],
-  ["הזמה", "BM22 BM25"],
-  ["הקדש", "K1 K20 K22 K25"],
-  ["חזקה וחזקת מרא קמא", "BM8 K23-24 K16 KT5"],
-  ["חליפין וקנין סודר", "K8-13"],
-  ["יהרג ואל יעבור", "KT14 Y24 Y26"],
-  ["כסף ופירעון", "K10 K20 K22 K26-28"],
-  ["מחזיר גרושתו", "K1 Y10 Y16 Y28"],
-  ["מיגו", "BM6 BM8 BM13 BM18-19"],
-  ["מלוה ושעבוד", "K19-20 K26-28 BM26-27"],
-  ["מנין המצוות", "BM1-2 S6"],
-  ["מקלקל, מתעסק ודבר שאינו מתכוין", "KT18-19"],
-  ["נדה", "Y13 Y23-25 KT6"],
-  ["נישואין", "K7 KT2-3 KT23"],
-  ["סוטה", "K1 Y10-11 Y26-28"],
-  ["ספק ספיקא", "KT4-5"],
-  ["ספיקא דאורייתא", "K23-25 KT5"],
-  ["עדי קיום", "K6-7 K25 KT3"],
-  ["עד אחד", "BM13-16 BM20 BM24-25"],
-  ["עשה דוחה לא תעשה", "Y6 Y13-15"],
-  ["פסיק רישא", "KT19-21"],
-  ["פריה ורביה", "K2-3 K17-18 Y5-6"],
-  ["צרת ערוה", "Y1 Y9-12"],
-  ["קטנה", "K7 KT2-3"],
-  ["קנס", "BM22-23 K15 KT7"],
-  ["קרבנות – חטאת ואשם", "BM21 BM23-25 S2-5"],
-  ["שבועה", "BM1 BM3 BM13-21 SD1"],
-  ["שוה פרוטה", "K12-14"],
-  ["תחומין", "SD1"],
-  ["תנאי", "KT9-12 Y20-21"],
-  ["תפיסה", "BM3-8 BM10-11"],
-]
+# in tools/concepts.py
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from concepts import CATEGORIES
 
 
 def main():
@@ -222,14 +181,15 @@ def main():
             sug.append({"daf": daf, "he": name, "shiurim": s, "topics": topics})
         masechtos.append({"key": m["key"], "he": m["he"], "en": m["en"], "sugyos": sug})
     concepts = []
-    for name, spec in CONCEPTS:
-        s = ids(spec)
-        concepts.append({"he": name, "shiurim": s})
-    out = {"masechtos": masechtos, "concepts": sorted(concepts, key=lambda c: c["he"]), "shiurim": shiurim}
+    for cat, items in CATEGORIES:
+        rows = [{"he": name, "ids": ids(spec), "terms": terms} for name, spec, terms in items]
+        concepts.append({"he": cat, "items": sorted(rows, key=lambda c: c["he"])})
+    out = {"masechtos": masechtos, "concepts": concepts, "shiurim": shiurim,
+           "titles": [[pat, mas] for pat, pre, mas in PREFIX]}
     json.dump(out, open(os.path.join(ROOT, "sugyos.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     unindexed = [shiurim[i]["title"] for i in shiurim if i not in used]
     other = [r["title"] for r in lib if r["id"] not in shiurim]
-    print("wrote sugyos.json:", sum(len(m["sugyos"]) for m in masechtos), "sugyos,", len(concepts), "concepts")
+    print("wrote sugyos.json:", sum(len(m["sugyos"]) for m in masechtos), "sugyos,", sum(len(c["items"]) for c in concepts), "concepts")
     if missing: print("keys with no shiur (skipped):", sorted(missing))
     if unindexed: print("shiurim in no סוגיא:", unindexed)
     if other: print("shiurim the script doesn't recognise:", other)

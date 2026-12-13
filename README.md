@@ -68,3 +68,6 @@ The סוגיות button under Folders (with לפי מסכת and מפתח מוש�
 The index is written by hand in `tools/build_sugyos.py` (short keys: K5 = Kiddushin 5, BM, KT,
 Y, S, SD); after new shiurim are added to `site/data/`, add them there and run
 `python3 tools/build_sugyos.py` — it lists any shiur that is in no סוגיא yet.
+The מפתח מושגים (about 150 concepts by subject) is in `tools/concepts.py`: each concept has the
+shiurim always listed and the words to look for; the page also lists every shiur in the live
+library whose summary is about it, so new shiurim appear there without a rebuild.

@@ -53,6 +53,51 @@
     return row;
   }
 
+
+  // מפתח מושגים: each concept lists the shiurim given in sugyos.json, and every shiur in the
+  // (live) library whose summary is about it: one of its words in the overview or the flow
+  // headings, or twice in the rest of the summary. New shiurim are picked up by themselves.
+  let hits = null;
+  const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  function termRe(term) {
+    const t = norm(term), end = /\s$/.test(term) || t.length <= 3;
+    return new RegExp("(?:^|[^a-z\u05d0-\u05ea])(?:[ובהלמשכד]{0,2})" + esc(t) + (end ? "(?![a-z\u05d0-\u05ea])" : ""), "g");
+  }
+  function conceptHits(D) {
+    return (hits = hits || (async () => {
+      let rows = [];
+      try { rows = await window.__viewerData.library(); } catch {}
+      const pats = (D.titles || []).map(([p, m]) => [new RegExp(p), m]);
+      const live = new Map(rows.map((r) => [r.id, r]));
+      const info = (id) => {
+        if (D.shiurim[id]) return D.shiurim[id];
+        const r = live.get(id); if (!r) return null;
+        for (const [re, m] of pats) { const x = String(r.title).trim().match(re); if (x) return { n: Number(x[1]), m, title: r.title }; }
+        const n = (String(r.title).match(/(\d+)\s*$/) || [])[1];
+        return { n: n ? Number(n) : r.title, m: "שונות", title: r.title };
+      };
+      const texts = rows.filter((r) => r.summary).map((r) => {
+        const s = String(r.summary);
+        const strong = s.split("# Flow")[0] + " " + (s.match(/^## .+$/gm) || []).join(" ");
+        return { id: r.id, strong: " " + norm(strong), body: " " + norm(s) };
+      });
+      // order: by מסכת as on the index, then by number
+      const order = new Map(D.masechtos.map((m, i) => [m.he, i]));
+      const rank = (id) => { const x = info(id) || {}; return [order.has(x.m) ? order.get(x.m) : 99, typeof x.n === "number" ? x.n : 999]; };
+      const found = (c) => {
+        const res = c.terms.map(termRe), out = new Set(c.ids.filter((id) => info(id)));
+        for (const t of texts) {
+          if (out.has(t.id)) continue;
+          if (res.some((re) => { re.lastIndex = 0; return re.test(t.strong); })) { out.add(t.id); continue; }
+          let n = 0; for (const re of res) { re.lastIndex = 0; n += (t.body.match(re) || []).length; }
+          if (n >= 2) out.add(t.id);
+        }
+        return [...out].sort((a, b) => { const x = rank(a), y = rank(b); return x[0] - y[0] || x[1] - y[1]; });
+      };
+      return { info, found };
+    })());
+  }
+
   async function draw() {
     const D = await load();
     const body = $("sgBody"), jump = $("sgJump");
@@ -69,22 +114,33 @@
         jump.appendChild(j);
       }
     } else {
-      const grid = el("div", "sg-concepts");
-      for (const c of D.concepts) {
-        const row = el("div", "sg-row sg-concept");
-        row.appendChild(el("div", "sg-name", c.he));
-        const chips = el("div", "sg-chips");
-        let last = null;
-        for (const id of c.shiurim) {
-          const sh = D.shiurim[id]; if (!sh) continue;
-          if (sh.m !== last) { chips.appendChild(el("span", "sg-chip-m", sh.m)); last = sh.m; }
-          chips.appendChild(chip(id, sh));
+      const { info, found } = await conceptHits(D);
+      for (const [ci, cat] of D.concepts.entries()) {
+        const sec = el("section", "sg-mas sg-cat"); sec.id = "sg-c" + ci;
+        const h = el("h3", "sg-mas-h"); h.append(el("span", "sg-mas-he", cat.he), el("span", "sg-mas-en", cat.items.length + " מושגים"));
+        sec.appendChild(h);
+        for (const c of cat.items) {
+          const ids = found(c);
+          const row = el("div", "sg-row sg-concept");
+          const nm = el("div", "sg-name"); nm.append(c.he + " ", el("span", "sg-count", String(ids.length)));
+          row.appendChild(nm);
+          const chips = el("div", "sg-chips");
+          let last = null;
+          for (const id of ids) {
+            const sh = info(id); if (!sh) continue;
+            if (sh.m !== last) { chips.appendChild(el("span", "sg-chip-m", sh.m)); last = sh.m; }
+            chips.appendChild(chip(id, sh));
+          }
+          row.appendChild(chips);
+          row.dataset.q = norm(c.he + " " + cat.he + " " + c.terms.join(" "));
+          row.dataset.deep = "";
+          sec.appendChild(row);
         }
-        row.appendChild(chips);
-        row.dataset.q = norm(c.he); row.dataset.deep = "";
-        grid.appendChild(row);
+        body.appendChild(sec);
+        const j = el("a", "sg-jumpa", cat.he); j.href = "#sugyos/c";
+        j.addEventListener("click", (e) => { e.preventDefault(); sec.scrollIntoView({ behavior: "smooth", block: "start" }); });
+        jump.appendChild(j);
       }
-      body.appendChild(grid);
     }
     drawn = true;
     filter();
@@ -114,7 +170,7 @@
 
   const LEAD = {
     m: "כל הסוגיות שנלמדו בשיעורים, לפי סדר הדפים בכל מסכת. לחצו על שיעור לפתוח אותו, או על \"פירוט\" לראות את מהלך כל שיעור.",
-    c: "מושגים שעולים בכמה מסכתות, עם השיעורים שעוסקים בהם.",
+    c: "מושגים ונושאים לפי תחום, עם כל השיעורים שעוסקים בהם. המספר ליד כל מושג הוא מספר השיעורים.",
   };
 
   function show(arg) {
@@ -123,7 +179,6 @@
     $("view-sugyos").hidden = false;
     $("sgTitle").textContent = want === "c" ? "מפתח מושגים" : "מפתח סוגיות";
     $("sgLead").textContent = LEAD[want];
-    $("sgJump").hidden = want !== "m";
     markSide(want);
     if (!drawn || want !== mode) {
       mode = want;

@@ -112,3 +112,5 @@
 .sg-side-sub a:hover, .sg-side-sub a.on { background: var(--gold); color: var(--card); }
 .sg-side-main.on { box-shadow: 0 0 0 2px var(--gold); }
 @media (max-width: 760px) { .sg-side { margin-top: 6px; padding-top: 8px; } #view-sugyos .folders { order: 0; } }
+.sg-count { font: 600 12px/1 var(--sans, inherit); color: var(--muted); background: var(--accent-soft); border-radius: 99px; padding: 3px 7px; vertical-align: 3px; }
+.sg-cat .sg-concept { padding: 9px 0; }
