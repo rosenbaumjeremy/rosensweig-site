@@ -98,3 +98,6 @@
 .sg-concept { display: grid; grid-template-columns: minmax(150px, 230px) 1fr; gap: 12px; align-items: center; }
 .sg-concept .sg-name { font-size: 18px; }
 @media (max-width: 600px) { .sg-concept { grid-template-columns: 1fr; gap: 2px; } .sg-mas { padding: 12px 12px 4px; } .sg-name { font-size: 18px; } }
+
+/* link to the "Ask Claude" page */
+.asklink { color: var(--gold) !important; font-weight: 600; }
