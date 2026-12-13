@@ -35,6 +35,16 @@ Export & send, Create notebook and שקלא וטריא are as they are there.
      `wrangler.jsonc` (`ACCESS_TEAM`, `ACCESS_AUD`), and the allowed emails in the
      `ALLOWED_EMAIL` secret.
 
+## The home page, מסכתות and his picture
+- `site/data/masechtos.json` lists the מסכתות, in the order they show: Hebrew and English
+  name, סדר, and `match`, the words in a shiur's title that put it in that מסכת. The home
+  page shows a card for each, and the Library's folders are the מסכתות. To add a מסכת,
+  add a line, e.g.
+  `{ "key": "kesubos", "he": "כתובות", "en": "Kesubos", "seder": "נשים", "match": "\\b(Kesubos|Ketubot|Kesuvos)\\b" }`.
+  A מסכת with no shiurim yet shows as "Coming soon". Shiurim no מסכת matches go in "Other".
+- His picture: put a photo you have permission to use at `site/rabbi.jpg` (portrait, about
+  400×480). Until it's there, the home page shows his initials.
+
 ## Updating the shiurim
 The data is a copy, so new shiurim and summaries in the transcriber don't appear by
 themselves. To refresh: open the transcriber, export the "Rabbi Michael Rosensweig"

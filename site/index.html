@@ -27,7 +27,7 @@
 </svg>
 
 <header class="topbar">
-  <a class="brand" href="#library">
+  <a class="brand" href="#home">
     <img class="mark" src="icon.svg" alt="">
     <div>
       <h1>Rabbi Rosensweig <span lang="he">על הש״ס</span></h1>
@@ -37,6 +37,7 @@
   <div class="topbar-actions">
     <nav class="tabs" aria-label="Sections">
       
+      <a href="#home" data-nav="home">Home</a>
       <a href="#library" data-nav="library">Library</a>
     </nav>
     <form class="topsearch" id="topSearch" role="search">
@@ -48,6 +49,40 @@
 
 <main>
   <div class="banner error" id="error" hidden></div>
+
+  <!-- ============================================================ home -->
+  <section id="view-home" class="view" hidden>
+    <div class="card home-hero">
+      <div class="home-pic" id="homePic" aria-hidden="true"><span lang="he">ר׳ מ״ר</span></div>
+      <div class="home-who">
+        <h2>Rabbi Michael Rosensweig</h2>
+        <p class="home-lead"><span lang="he">שיעורים על הש״ס</span> — every shiur with its transcript, notes, summary, study cards and <span lang="he">מראה מקומות</span>.</p>
+        <div class="home-stats" id="homeStats"></div>
+        <form class="home-search" id="homeSearch" role="search">
+          <input type="search" id="homeSearchInput" placeholder="Search every shiur — a topic, a source, a word…  חיפוש" aria-label="Search the shiurim" autocomplete="off">
+          <button class="btn">Search</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="section-head"><h3 class="home-h"><span lang="he">מסכתות</span></h3><a href="#library">All shiurim →</a></div>
+    <div class="mgrid" id="homeMasechtos"></div>
+
+    <div class="section-head"><h3 class="home-h">What you can do here</h3></div>
+    <div class="features home-feats" aria-label="What each shiur has">
+      <div class="feat c-orange"><svg class="ico" aria-hidden="true"><use href="#i-phones"/></svg><b>Listen</b><span>The recording, from any moment</span></div>
+      <div class="feat c-blue"><svg class="ico" aria-hidden="true"><use href="#i-wave"/></svg><b>Transcript</b><span>Every word of the shiur, with its times</span></div>
+      <div class="feat c-teal"><svg class="ico" aria-hidden="true"><use href="#i-pen"/></svg><b lang="he">תלמיד מובהק</b><span>A student's notes that follow the shiur step by step</span></div>
+      <div class="feat c-indigo"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><b>Summary</b><span>The flow of the shiur and its conclusions, point by point</span></div>
+      <div class="feat c-purple"><svg class="ico" aria-hidden="true"><use href="#i-flow"/></svg><b>Visual summary</b><span>Study cards: each question, the שיטות side by side and the נפקא מינות</span></div>
+      <div class="feat c-green"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><b>Sources</b><span>מראה מקומות linked to ספריא, with the text to read</span></div>
+      <div class="feat c-pink"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg><b lang="he">שקלא וטריא</b><span>Ask about a shiur; answers point to the moment it's said</span></div>
+      <div class="feat c-blue"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><b>Search</b><span>Titles, summaries, sources and every transcript at once</span></div>
+      <div class="feat c-indigo"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><b>Export &amp; send</b><span>Any shiur as a PDF or Word file</span></div>
+      <div class="feat c-teal"><svg class="ico" aria-hidden="true"><use href="#i-pen"/></svg><b>Create notebook</b><span>Tick shiurim in the library and get them as one book</span></div>
+    </div>
+  </section>
+
 
   <!-- ============================================================ new shiur -->
   <section id="view-new" class="view" hidden>
@@ -466,6 +501,7 @@
 
 <div class="toast" id="toast" hidden></div>
 
+<script src="home.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

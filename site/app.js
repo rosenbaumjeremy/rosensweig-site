@@ -117,11 +117,12 @@ function appendMarked(parent, text, q) {
 // ------------------------------------------------------------------ routing
 
 function route() {
-  let [view, arg, at] = (location.hash.slice(1) || "library").split("/");
-  if (view !== "s" && view !== "library") { view = "library"; arg = ""; }
+  let [view, arg, at] = (location.hash.slice(1) || "home").split("/");
+  if (view !== "s" && view !== "library") { view = "home"; arg = ""; }
   document.querySelectorAll("[data-nav]").forEach((a) =>
     a.classList.toggle("on", a.dataset.nav === (view === "s" ? "library" : view)));
-  for (const v of ["new", "shiur", "library", "batch"]) $("view-" + v).hidden = true;
+  for (const v of ["new", "shiur", "library", "batch", "home"]) $("view-" + v).hidden = true;
+  if (view === "home") { setError(""); syncAsk(false); return window.__showHome(); }
   setError("");
   syncAsk(false);
   if (view === "s" && arg) return showShiur(arg, at ? Number(at) : null);

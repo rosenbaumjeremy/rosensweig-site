@@ -1,0 +1,7 @@
+{
+  "rabbi": { "name": "Rabbi Michael Rosensweig", "photo": "rabbi.jpg" },
+  "masechtos": [
+    { "key": "shabbos", "he": "שבת", "en": "Shabbos", "seder": "מועד", "match": "\\b(Shabbos|Shabbat|Shabbath)\\b" },
+    { "key": "yevamos", "he": "יבמות", "en": "Yevamos", "seder": "נשים", "match": "\\b(Yevamot|Yevamos|Yevamoth)\\b" }
+  ]
+}
