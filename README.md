@@ -54,8 +54,8 @@ are unchanged:
   (or any folder inside it), with its summary, תלמיד מובהק notes and visual summary, shows within
   a minute (answers are cached for 60 seconds). Renaming, moving out and deleting show the same way.
 - `data/sugyos.json` – the מפתח סוגיות (below): the hand-written index, plus every shiur it
-  doesn't have yet. Every 30 minutes (cron) the worker asks Gemini (`gemini-flash-latest`, the
-  `GEMINI_API_KEY` secret) to place up to two such shiurim that have a summary: in an existing
+  doesn't have yet. Every 10 minutes (cron) the worker asks Gemini (`gemini-flash-latest`, the
+  `GEMINI_API_KEY` secret) to place up to four such shiurim, in shiur order, that have a summary: in an existing
   סוגיא or a new one (with its daf, put in daf order), with its topics. (The מפתח מושגים
   already picks up new shiurim by itself, from their summaries.) Each shiur is asked about once; the answers are kept in the table
   `rosensweig_sugyos` (in the same database). What you write by hand in `tools/build_sugyos.py`

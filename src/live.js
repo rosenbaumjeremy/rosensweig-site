@@ -183,9 +183,9 @@ async function placements(env) {
   } catch { return []; } // the table is made by the first cron run
 }
 
-// Every cron run: place up to `max` shiurim that have a summary but are in no סוגיא yet.
+// Every cron run (every 10 minutes): place up to `max` shiurim that have a summary but are in no סוגיא yet.
 // Each is asked about once; a shiur of no known מסכת is recorded as such and skipped.
-export async function placeNew(env, origin, generate, max = 2) {
+export async function placeNew(env, origin, generate, max = 4) {
   if (!env.DB || !env.LIBRARY_ROOT || !owner(env)) return [];
   await env.DB.prepare(TABLE).run();
   const url = new URL(origin);
@@ -195,7 +195,10 @@ export async function placeNew(env, origin, generate, max = 2) {
   const mOf = masechtaOf(conf, f, env.LIBRARY_ROOT);
   const done = new Set(placed.map((p) => p.id));
   for (const m of base.masechtos || []) for (const s of m.sugyos) s.shiurim.forEach((id) => done.add(id));
-  const todo = list.filter((r) => r.summary && !done.has(r.id)).sort((a, b) => String(a.saved_at).localeCompare(String(b.saved_at))).slice(0, max);
+  // in shiur order within each series, so each one sees where the one before it went
+  const series = (t) => String(t || "").replace(/\d+\s*$/, "").trim();
+  const todo = list.filter((r) => r.summary && !done.has(r.id))
+    .sort((a, b) => series(a.title).localeCompare(series(b.title)) || numberOf(a.title) - numberOf(b.title)).slice(0, max);
   const out = [];
   for (const r of todo) {
     const mas = mOf(r);
@@ -272,7 +275,7 @@ Decide:
 // (summary, visual summary cards, מראה מקומות; id like yev-12) and its תלמיד מובהק notes
 // (yev-12-t), as plain text, with where it is on the site (h: the shiur's page).
 
-const PREFIX = { kiddushin: "kid", yevamos: "yev", kesuvos: "ket", bavametzia: "bm", shabbos: "shab" };
+const PREFIX = { kiddushin: "kid", yevamos: "yev", kesuvos: "ket", bavametzia: "bm", shabbos: "shab", gittin: "git" };
 
 const plain = (md) => String(md || "").split("\n").map((l) => l.replace(/^#+\s*/, "")).join("\n").trim();
 

@@ -26,6 +26,13 @@
       "match": "\\b(Kesuvos|Ketuvot|Ketubot|Kesubos|Kethuboth)\\b"
     },
     {
+      "key": "gittin",
+      "he": "גיטין",
+      "en": "Gittin",
+      "seder": "נשים",
+      "match": "\\b(Gittin|Gitin|Gitten)\\b"
+    },
+    {
       "key": "kiddushin",
       "he": "קידושין",
       "en": "Kiddushin",
