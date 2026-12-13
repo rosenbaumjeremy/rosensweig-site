@@ -9,6 +9,8 @@
 //      the site, which comes with every question.
 // Everything else the pages ask for at /api/... is answered in the browser (site/shim.js).
 
+import { LIVE, liveData, placeNew } from "./live.js";
+
 const GEMINI = "https://generativelanguage.googleapis.com/v1beta/models/";
 const MODELS = { lite: "gemini-flash-lite-latest", flash: "gemini-flash-latest" };
 
@@ -45,7 +47,7 @@ export default {
     const live = env.DB && env.LIBRARY_ROOT && request.method === "GET" && url.pathname.match(LIVE);
     if (live) {
       try {
-        const r = await liveData(env, live);
+        const r = await liveData(env, url, live);
         if (r) return r;
       } catch (err) {
         console.log("live data failed, serving the copy:", (err && err.message) || err);
@@ -53,63 +55,13 @@ export default {
     }
     return env.ASSETS.fetch(request);
   },
+
+  // Cron (wrangler.jsonc): place new shiurim in the מפתח סוגיות (src/live.js)
+  async scheduled(event, env, ctx) {
+    const origin = env.SITE_URL || "https://rosensweig-site.dailylearning.workers.dev/";
+    ctx.waitUntil(placeNew(env, origin, generate).then((r) => { if (r.length) console.log("placed:", JSON.stringify(r)); }));
+  },
 };
-
-// ------------------------------------------------------------- live shiurim
-// The transcriber keeps its library in D1; this worker is bound to the same database (DB)
-// and only ever reads it: the folder LIBRARY_ROOT ("Rabbi Michael Rosensweig") of
-// LIBRARY_OWNER, its subfolders, and the shiurim in them. Anything outside that is never
-// returned. It answers the three files site/shim.js loads, in the same shapes.
-
-const LIVE = /^\/data\/(folders\.json|library\.json|s\/([0-9a-f-]{36})\.json)$/;
-const SUBTREE =
-  "WITH RECURSIVE tree(id) AS (SELECT id FROM folders WHERE id = ?1 AND owner = ?2 " +
-  "UNION SELECT f.id FROM folders f JOIN tree t ON f.parent_id = t.id WHERE f.owner = ?2) ";
-
-function liveOwner(env) {
-  return String(env.LIBRARY_OWNER || env.ALLOWED_EMAIL || "").toLowerCase().split(/[\s,;]+/).filter(Boolean)[0] || "";
-}
-
-function fresh(data) {
-  return new Response(JSON.stringify(data), {
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      // new shiurim show within a minute; browsers and Cloudflare keep it that long
-      "cache-control": "public, max-age=60",
-    },
-  });
-}
-
-async function liveData(env, m) {
-  const root = env.LIBRARY_ROOT, owner = liveOwner(env);
-  if (!owner) return null;
-  const db = env.DB;
-  if (m[1] === "folders.json") {
-    const { results } = await db.prepare(
-      SUBTREE + "SELECT id, name, parent_id, created_at FROM folders WHERE id IN (SELECT id FROM tree) ORDER BY name COLLATE NOCASE"
-    ).bind(root, owner).all();
-    if (!results.length) return null; // root folder not found: keep the copy
-    return fresh({ root, folders: results });
-  }
-  if (m[1] === "library.json") {
-    const { results } = await db.prepare(
-      SUBTREE + "SELECT id, title, source_url, saved_at, duration, folder_id, speaker, image, " +
-      "summary IS NOT NULL AS has_summary, sources IS NOT NULL AS has_sources, " +
-      "chart IS NOT NULL AS has_chart, talmid IS NOT NULL AS has_talmid, summary, sources " +
-      "FROM transcripts WHERE owner = ?2 AND folder_id IN (SELECT id FROM tree) ORDER BY saved_at DESC LIMIT 2000"
-    ).bind(root, owner).all();
-    if (!results.length) return null;
-    return fresh(results);
-  }
-  // one shiur: { data, extra }, only if it sits in the Rosensweig folders
-  const row = await db.prepare(
-    SUBTREE + "SELECT data, title, folder_id, summary, sources, chart, talmid, speaker, image, source_url " +
-    "FROM transcripts WHERE id = ?3 AND owner = ?2 AND folder_id IN (SELECT id FROM tree)"
-  ).bind(root, owner, m[2]).first();
-  if (!row) return new Response(JSON.stringify({ detail: "Shiur not found" }), { status: 404, headers: { "content-type": "application/json" } });
-  const { data, ...extra } = row;
-  return fresh({ data: JSON.parse(data), extra });
-}
 
 // ------------------------------------------------------------------ access
 // The same check as the transcriber's: with ACCESS_TEAM, ACCESS_AUD and ALLOWED_EMAIL set,

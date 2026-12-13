@@ -47,19 +47,31 @@ Export & send, Create notebook and שקלא וטריא are as they are there.
 
 ## Live shiurim (no exporting)
 The site reads the shiurim straight from the transcriber's database. `wrangler.jsonc` binds
-the transcriber's D1 database (`DB`), and `src/index.js` answers `data/folders.json`,
-`data/library.json` and `data/s/<id>.json` from it, in the same shapes as the files, so
-the pages (`shim.js`) are unchanged. So a shiur transcribed or moved into the
-"Rabbi Michael Rosensweig" folder (or any folder inside it) in the transcriber, with its summary,
-תלמיד מובהק notes and visual summary, shows on the site within a minute (the answers are cached
-for 60 seconds). Renaming, moving out and deleting show the same way.
-- It only reads: every query is limited to the folder `LIBRARY_ROOT` of `LIBRARY_OWNER`
-  (`wrangler.jsonc` → `vars`) and the folders inside it; nothing outside them is ever returned.
-- The copies in `site/data/` stay as a fallback: if the database can't be read, or
-  `LIBRARY_ROOT` is left empty, the site shows them as before. To refresh the copies:
-  export the folder from the transcriber (as listed above), replace `site/data/`, and push.
-- Not live: the מפתח סוגיות (`sugyos.json`, below) and the "Ask Claude" page's notes are
-  written separately; add new shiurim to them by hand.
+the transcriber's D1 database (`DB`), and `src/live.js` answers these from it, so the pages
+are unchanged:
+- `data/folders.json`, `data/library.json`, `data/s/<id>.json` – in the same shapes as the
+  files, for `shim.js`. A shiur transcribed or moved into the "Rabbi Michael Rosensweig" folder
+  (or any folder inside it), with its summary, תלמיד מובהק notes and visual summary, shows within
+  a minute (answers are cached for 60 seconds). Renaming, moving out and deleting show the same way.
+- `data/sugyos.json` – the מפתח סוגיות (below): the hand-written index, plus every shiur it
+  doesn't have yet. Every 30 minutes (cron) the worker asks Gemini (`gemini-flash-latest`, the
+  `GEMINI_API_KEY` secret) to place up to two such shiurim that have a summary: in an existing
+  סוגיא or a new one (with its daf, put in daf order), with its topics. (The מפתח מושגים
+  already picks up new shiurim by itself, from their summaries.) Each shiur is asked about once; the answers are kept in the table
+  `rosensweig_sugyos` (in the same database). What you write by hand in `tools/build_sugyos.py`
+  always wins: a shiur in the hand-written index is never placed by Gemini. To have one placed
+  again, delete its row: `npx wrangler d1 execute shiur-transcriber --remote --command
+  "DELETE FROM rosensweig_sugyos WHERE id = '<shiur id>'"`.
+- `data/ask-notes.json` – the notes of the "Ask Claude – Rabbi Rosensweig" page (its
+  `notes.json`: a summary note and a תלמיד מובהק note per shiur). Claude pages can't fetch other
+  sites, so a daily scheduled task in Claude copies this file into the page when it has changed.
+
+It only reads the shiurim: every query is limited to the folder `LIBRARY_ROOT` of
+`LIBRARY_OWNER` (`wrangler.jsonc` → `vars`) and the folders inside it; nothing outside them is
+ever returned. The only thing it writes is its own table, `rosensweig_sugyos`.
+The copies in `site/data/` stay as a fallback: if the database can't be read, or
+`LIBRARY_ROOT` is left empty, the site shows them as before. To refresh the copies: export the
+folder from the transcriber (as listed above), replace `site/data/`, and push.
 
 ## מפתח סוגיות (the "סוגיות" tab)
 The סוגיות button under Folders (with לפי מסכת and מפתח מושגים under it) opens an index of the סוגיות in the shiurim: per מסכת in daf order, each
@@ -71,3 +83,5 @@ Y, S, SD); after new shiurim are added to `site/data/`, add them there and run
 The מפתח מושגים (about 150 concepts by subject) is in `tools/concepts.py`: each concept has the
 shiurim always listed and the words to look for; the page also lists every shiur in the live
 library whose summary is about it, so new shiurim appear there without a rebuild.
+Writing new shiurim in by hand is optional: they are placed automatically (see "Live shiurim"),
+and what is written by hand overrides that.
