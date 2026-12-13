@@ -19,13 +19,6 @@
       img.onload = () => { pic.textContent = ""; pic.classList.add("has-photo"); pic.appendChild(img); };
       img.src = photo;
     }
-    const secs = rows.reduce((n, r) => n + (r.duration || 0), 0);
-    const used = list.filter((m) => rows.some((r) => r.folder_id === m.id));
-    $("homeStats").innerHTML = "";
-    for (const [n, label] of [[rows.length, "shiurim"], [Math.round(secs / 3600), "hours of shiur"], [used.length, used.length === 1 ? "מסכת" : "מסכתות"]]) {
-      const d = el("div", "hstat"); d.append(el("b", "", String(n)), el("span", "", label)); $("homeStats").appendChild(d);
-    }
-
     const box = $("homeMasechtos");
     box.innerHTML = "";
     for (const m of list) {
