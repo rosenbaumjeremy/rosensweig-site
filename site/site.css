@@ -43,8 +43,8 @@
 .home-feats { margin-top: 4px; }
 @media (max-width: 600px) { .home-hero { padding: 20px; } .home-search .btn { padding-inline: 12px; } }
 
-/* no search, export or notebook on this site */
-.topsearch, .lib-controls #libSearch, #shiurExport, #selBar, .item > input[type="checkbox"] { display: none !important; }
+/* no search or Export & send on this site (Create notebook stays) */
+.topsearch, .lib-controls #libSearch, #shiurExport { display: none !important; }
 .home-who h2 { margin-bottom: 4px; }
 .home-lead { margin-bottom: 0; }
 
