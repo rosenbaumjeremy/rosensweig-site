@@ -45,10 +45,21 @@ Export & send, Create notebook and שקלא וטריא are as they are there.
 - His picture: put a photo you have permission to use at `site/rabbi.jpg` (portrait, about
   400×480). Until it's there, the home page shows his initials.
 
-## Updating the shiurim
-The data is a copy, so new shiurim and summaries in the transcriber don't appear by
-themselves. To refresh: open the transcriber, export the "Rabbi Michael Rosensweig"
-folder (the same requests as listed above), replace `site/data/`, and push.
+## Live shiurim (no exporting)
+The site reads the shiurim straight from the transcriber's database. `wrangler.jsonc` binds
+the transcriber's D1 database (`DB`), and `src/index.js` answers `data/folders.json`,
+`data/library.json` and `data/s/<id>.json` from it, in the same shapes as the files, so
+the pages (`shim.js`) are unchanged. So a shiur transcribed or moved into the
+"Rabbi Michael Rosensweig" folder (or any folder inside it) in the transcriber, with its summary,
+תלמיד מובהק notes and visual summary, shows on the site within a minute (the answers are cached
+for 60 seconds). Renaming, moving out and deleting show the same way.
+- It only reads: every query is limited to the folder `LIBRARY_ROOT` of `LIBRARY_OWNER`
+  (`wrangler.jsonc` → `vars`) and the folders inside it; nothing outside them is ever returned.
+- The copies in `site/data/` stay as a fallback: if the database can't be read, or
+  `LIBRARY_ROOT` is left empty, the site shows them as before. To refresh the copies:
+  export the folder from the transcriber (as listed above), replace `site/data/`, and push.
+- Not live: the מפתח סוגיות (`sugyos.json`, below) and the "Ask Claude" page's notes are
+  written separately; add new shiurim to them by hand.
 
 ## מפתח סוגיות (the "סוגיות" tab)
 The סוגיות button under Folders (with לפי מסכת and מפתח מושגים under it) opens an index of the סוגיות in the shiurim: per מסכת in daf order, each

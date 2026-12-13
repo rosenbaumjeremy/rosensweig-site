@@ -10,7 +10,16 @@
     "binding": "ASSETS",
     "run_worker_first": true
   },
+  // The transcriber's own database, read-only from here: the shiurim in the
+  // "Rabbi Michael Rosensweig" folder show on the site as soon as they're saved there.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "shiur-transcriber", "database_id": "90779041-ca51-4e46-96a0-c068b63e680a" }
+  ],
   "vars": {
+    // Live shiurim: the transcriber folder whose contents (and subfolders) the site shows,
+    // and whose library it is. Leave LIBRARY_ROOT empty to show the copies in site/data/ instead.
+    "LIBRARY_ROOT": "a730bdc3-27d2-4ce8-988d-62a2c49f69d2",
+    "LIBRARY_OWNER": "rosenbaum.jeremy@gmail.com",
     // The site is open to everyone. Only שקלא וטריא needs a sign-in: Cloudflare Access app
     // "rosensweig-site" protects /signin (policy "Rosensweig site - ask"); the worker then
     // answers questions only for these emails (comma-separated).
