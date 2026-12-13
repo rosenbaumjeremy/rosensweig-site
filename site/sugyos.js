@@ -6,7 +6,7 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   // search ignores quote marks, geresh/gershayim, niqqud and case
   const norm = (s) => String(s || "").toLowerCase().replace(/[֑-ׇ]/g, "").replace(/["'״׳`”“’‘\-–—:.,()]/g, " ").replace(/\s+/g, " ").trim();
-  let data = null, drawn = false, mode = "m";
+  let data = null, drawn = false, mode = "m", cGroup = "ab";
 
   const load = () => (data = data || fetch("data/sugyos.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }));
 
@@ -115,14 +115,25 @@
       }
     } else {
       const { info, found } = await conceptHits(D);
-      for (const [ci, cat] of D.concepts.entries()) {
-        const sec = el("section", "sg-mas sg-cat"); sec.id = "sg-c" + ci;
-        const h = el("h3", "sg-mas-h"); h.append(el("span", "sg-mas-he", cat.he), el("span", "sg-mas-en", cat.items.length + " מושגים"));
+      // default: one list by א–ב, in sections by first letter; or grouped by subject
+      let groups;
+      if (cGroup === "ab") {
+        const all = [];
+        for (const cat of D.concepts) for (const c of cat.items) all.push({ ...c, cat: cat.he });
+        all.sort((x, y) => x.he.localeCompare(y.he, "he"));
+        const byLetter = new Map();
+        for (const c of all) { const k = c.he.replace(/^[^\u05d0-\u05ea]+/, "")[0] || "#"; if (!byLetter.has(k)) byLetter.set(k, []); byLetter.get(k).push(c); }
+        groups = [...byLetter].map(([k, items]) => ({ he: k, items, letter: true }));
+      } else groups = D.concepts.map((cat) => ({ he: cat.he, items: cat.items.map((c) => ({ ...c, cat: cat.he })) }));
+      for (const [ci, g] of groups.entries()) {
+        const sec = el("section", "sg-mas sg-cat" + (g.letter ? " sg-letter" : "")); sec.id = "sg-c" + ci;
+        const h = el("h3", "sg-mas-h"); h.append(el("span", "sg-mas-he", g.he), el("span", "sg-mas-en", g.items.length + " מושגים"));
         sec.appendChild(h);
-        for (const c of cat.items) {
+        for (const c of g.items) {
           const ids = found(c);
           const row = el("div", "sg-row sg-concept");
           const nm = el("div", "sg-name"); nm.append(c.he + " ", el("span", "sg-count", String(ids.length)));
+          if (g.letter) nm.appendChild(el("div", "sg-cat-tag", c.cat));
           row.appendChild(nm);
           const chips = el("div", "sg-chips");
           let last = null;
@@ -132,12 +143,12 @@
             chips.appendChild(chip(id, sh));
           }
           row.appendChild(chips);
-          row.dataset.q = norm(c.he + " " + cat.he + " " + c.terms.join(" "));
+          row.dataset.q = norm(c.he + " " + c.cat + " " + c.terms.join(" "));
           row.dataset.deep = "";
           sec.appendChild(row);
         }
         body.appendChild(sec);
-        const j = el("a", "sg-jumpa", cat.he); j.href = "#sugyos/c";
+        const j = el("a", "sg-jumpa" + (g.letter ? " sg-jump-letter" : ""), g.he); j.href = "#sugyos/c";
         j.addEventListener("click", (e) => { e.preventDefault(); sec.scrollIntoView({ behavior: "smooth", block: "start" }); });
         jump.appendChild(j);
       }
@@ -170,7 +181,7 @@
 
   const LEAD = {
     m: "כל הסוגיות שנלמדו בשיעורים, לפי סדר הדפים בכל מסכת. לחצו על שיעור לפתוח אותו, או על \"פירוט\" לראות את מהלך כל שיעור.",
-    c: "מושגים ונושאים לפי תחום, עם כל השיעורים שעוסקים בהם. המספר ליד כל מושג הוא מספר השיעורים.",
+    c: "מושגים ונושאים, עם כל השיעורים שעוסקים בהם. המספר ליד כל מושג הוא מספר השיעורים.",
   };
 
   function show(arg) {
@@ -179,6 +190,7 @@
     $("view-sugyos").hidden = false;
     $("sgTitle").textContent = want === "c" ? "מפתח מושגים" : "מפתח סוגיות";
     $("sgLead").textContent = LEAD[want];
+    $("sgGroup").hidden = want !== "c";
     markSide(want);
     if (!drawn || want !== mode) {
       mode = want;
@@ -214,4 +226,10 @@
   window.__showSugyos = show;
 
   $("sgFilter").addEventListener("input", filter);
+  document.querySelectorAll("#sgGroup button").forEach((b) => b.addEventListener("click", () => {
+    if (cGroup === b.dataset.g) return;
+    cGroup = b.dataset.g;
+    document.querySelectorAll("#sgGroup button").forEach((x) => x.classList.toggle("on", x === b));
+    draw().catch(() => {});
+  }));
 })();

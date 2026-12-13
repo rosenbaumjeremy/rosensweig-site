@@ -114,3 +114,7 @@
 @media (max-width: 760px) { .sg-side { margin-top: 6px; padding-top: 8px; } #view-sugyos .folders { order: 0; } }
 .sg-count { font: 600 12px/1 var(--sans, inherit); color: var(--muted); background: var(--accent-soft); border-radius: 99px; padding: 3px 7px; vertical-align: 3px; }
 .sg-cat .sg-concept { padding: 9px 0; }
+.sg-seg[hidden] { display: none; }
+.sg-cat-tag { font: 500 12.5px/1.3 var(--serif); color: var(--muted); margin-top: 2px; }
+.sg-jumpa.sg-jump-letter { min-width: 34px; text-align: center; padding: 6px 8px; }
+.sg-letter .sg-mas-he { font-size: 32px; }
