@@ -1,7 +1,29 @@
 {
-  "rabbi": { "name": "Rabbi Michael Rosensweig", "photo": "https://classic.yutorah.org/_images/roshei_yeshiva/michael_rosensweig.jpg" },
+  "rabbi": {
+    "name": "Rabbi Michael Rosensweig",
+    "photo": "https://classic.yutorah.org/_images/roshei_yeshiva/michael_rosensweig.jpg"
+  },
   "masechtos": [
-    { "key": "shabbos", "he": "שבת", "en": "Shabbos", "seder": "מועד", "match": "\\b(Shabbos|Shabbat|Shabbath)\\b" },
-    { "key": "yevamos", "he": "יבמות", "en": "Yevamos", "seder": "נשים", "match": "\\b(Yevamot|Yevamos|Yevamoth)\\b" }
+    {
+      "key": "shabbos",
+      "he": "שבת",
+      "en": "Shabbos",
+      "seder": "מועד",
+      "match": "\\b(Shabbos|Shabbat|Shabbath)\\b"
+    },
+    {
+      "key": "yevamos",
+      "he": "יבמות",
+      "en": "Yevamos",
+      "seder": "נשים",
+      "match": "\\b(Yevamot|Yevamos|Yevamoth)\\b"
+    },
+    {
+      "key": "kesuvos",
+      "he": "כתובות",
+      "en": "Kesuvos",
+      "seder": "נשים",
+      "match": "\\b(Kesuvos|Ketuvot|Ketubot|Kesubos|Kethuboth)\\b"
+    }
   ]
 }
