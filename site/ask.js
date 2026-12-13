@@ -134,7 +134,14 @@ function render() {
     d.append(el("div", "spinner"), el("span", "", "Reading the shiur…"));
     log.appendChild(d);
   }
-  if (th.error) {
+  if (th.error && th.signin) {
+    // not signed in: sign in through Cloudflare Access, then come back to this shiur
+    const d = el("div", "ask-err ask-signin", th.error + " ");
+    const a = el("a", "btn small", "Sign in");
+    a.href = "/signin?back=" + encodeURIComponent(location.hash || "");
+    d.appendChild(a);
+    log.appendChild(d);
+  } else if (th.error) {
     const d = el("div", "ask-err", th.error);
     const retry = el("button", "linkbtn", "Try again");
     retry.type = "button";
@@ -159,7 +166,7 @@ async function send(question) {
   if (th.pending) return;
   const history = th.messages.slice();
   th.messages.push({ role: "user", text: question });
-  th.pending = true; th.error = "";
+  th.pending = true; th.error = ""; th.signin = false;
   $("askInput").value = "";
   fitInput();
   render();
@@ -168,7 +175,8 @@ async function send(question) {
     th.messages.push({ role: "model", text: answer });
     save(s, th);
   } catch (err) {
-    th.error = "Couldn't get an answer: " + ((err && err.message) || err);
+    th.signin = !!(err && err.signin);
+    th.error = th.signin ? err.message : "Couldn't get an answer: " + ((err && err.message) || err);
   }
   th.pending = false;
   // the person may have moved to another shiur meanwhile: only redraw if this one is showing

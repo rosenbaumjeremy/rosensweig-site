@@ -11,15 +11,16 @@
     "run_worker_first": true
   },
   "vars": {
-    // Leave both empty for a public site. To lock it to a few people, turn on Cloudflare
-    // Access (see README.md) and fill these in, and set the ALLOWED_EMAIL secret.
-    "ACCESS_TEAM": "",
-    "ACCESS_AUD": "",
-    // "1" lets anyone on a public site ask שקלא וטריא questions, on your Gemini key
+    // The site is open to everyone. Only שקלא וטריא needs a sign-in: Cloudflare Access app
+    // "rosensweig-site" protects /signin (policy "Rosensweig site - ask"); the worker then
+    // answers questions only for these emails (comma-separated).
+    "ACCESS_TEAM": "odd-forest-4cfb.cloudflareaccess.com",
+    "ACCESS_AUD": "c68b5808d2d3a5451b3c2c6c5a86c00682d1db77ec840cb22065531b275662ba",
+    "ALLOWED_EMAIL": "rosenbaum.jeremy@gmail.com",
+    // "1" would let anyone ask, on your Gemini key
     "ASK_PUBLIC": ""
   }
   // Secrets (npx wrangler secret put NAME), never in this file:
   //   GEMINI_API_KEY  - for שקלא וטריא (the same key as the transcriber's is fine)
   //   GEMINI_FREE_KEY - optional: a free-tier key, tried first
-  //   ALLOWED_EMAIL   - only with Access: the emails allowed in, comma-separated
 }

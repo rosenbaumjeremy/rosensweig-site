@@ -201,6 +201,7 @@ export async function askShiur(shiur, history, question, model = "lite") {
     const r = await fetch("/api/gemini?model=" + model, { method: "POST", headers: { "content-type": "application/json" }, body: body(thinking) });
     const text = await r.text();
     if (r.status === 429) throw new Error("Gemini's limit was reached for now — try again in a little while.");
+    if (r.status === 401) { const e = new Error("שקלא וטריא is for signed-in users."); e.signin = true; throw e; }
     if (!r.ok) {
       let msg = text; try { msg = JSON.parse(text).detail || (JSON.parse(text).error || {}).message || text; } catch {}
       throw new Error(`(${r.status}) ${String(msg).slice(0, 300)}`);

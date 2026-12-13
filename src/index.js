@@ -2,8 +2,11 @@
 //
 // The pages are the shiur transcriber's own (site/), showing a copy of Rabbi Rosensweig's
 // shiurim from the transcriber's library (site/data/). This worker only:
-//   1. serves the pages, behind Cloudflare Access when it is set up (see README.md),
-//   2. relays שקלא וטריא questions to Gemini (/api/gemini), adding the secret key.
+//   1. serves the pages, open to everyone,
+//   2. relays שקלא וטריא questions to Gemini (/api/gemini), adding the secret key, for
+//      people signed in through Cloudflare Access whose email is in ALLOWED_EMAIL only.
+//      Access protects /signin (and /api/gemini); signing in there leaves its cookie on
+//      the site, which comes with every question.
 // Everything else the pages ask for at /api/... is answered in the browser (site/shim.js).
 
 const GEMINI = "https://generativelanguage.googleapis.com/v1beta/models/";
@@ -12,14 +15,20 @@ const MODELS = { lite: "gemini-flash-lite-latest", flash: "gemini-flash-latest" 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const auth = await checkAccess(request, env, url);
-    if (!auth.ok) {
-      return new Response(auth.message, { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } });
+    // Access sends the user to /signin; once signed in, back to where they were
+    if (url.pathname === "/signin") {
+      const back = url.searchParams.get("back") || "";
+      return Response.redirect(url.origin + "/" + (back.startsWith("#") ? back : ""), 302);
+    }
+    if (url.pathname === "/api/me") {
+      const auth = await checkAccess(request, env, url);
+      return json(auth.ok && auth.email ? { email: auth.email } : {});
     }
     if (url.pathname === "/api/gemini" && request.method === "POST") {
-      // a public site (no Access) only answers questions when ASK_PUBLIC is "1", so the
-      // Gemini key isn't open to the whole internet by accident
-      if (!auth.email && env.ASK_PUBLIC !== "1") return json({ detail: "Questions are switched off on this site." }, 403);
+      const auth = env.ASK_PUBLIC === "1" ? { ok: true } : await checkAccess(request, env, url);
+      if (!auth.ok || (!auth.email && env.ASK_PUBLIC !== "1")) {
+        return json({ detail: "שקלא וטריא is for signed-in users.", signin: "/signin" }, 401);
+      }
       const { paid, free } = geminiKeys(env);
       if (!paid && !free) return json({ detail: "GEMINI_API_KEY secret is not set on the worker" }, 500);
       const model = MODELS[url.searchParams.get("model")] || MODELS.lite;
@@ -80,13 +89,14 @@ async function checkAccess(request, env, url) {
   const team = (env.ACCESS_TEAM || "").replace(/^https?:\/\//, "").replace(/\/+$/, "");
   const aud = env.ACCESS_AUD || "";
   const allowed = allowedEmails(env);
-  if (!team && !aud) return { ok: true, email: "" };      // public site
   if (!team || !aud || !allowed.length) {
-    return { ok: false, message: "Locked: Cloudflare Access is only half set up (ACCESS_TEAM, ACCESS_AUD and ALLOWED_EMAIL are all needed)." };
+    return { ok: false, message: "Cloudflare Access is not set up (ACCESS_TEAM, ACCESS_AUD and ALLOWED_EMAIL are all needed)." };
   }
 
   const denied = { ok: false, message: "Access denied." };
-  const token = request.headers.get("cf-access-jwt-assertion");
+  // the header Access adds on its own paths, or its cookie from signing in at /signin
+  const cookie = (request.headers.get("cookie") || "").match(/(?:^|;\s*)CF_Authorization=([^;]+)/);
+  const token = request.headers.get("cf-access-jwt-assertion") || (cookie && cookie[1]);
   if (!token) return denied;
   const parts = token.split(".");
   if (parts.length !== 3) return denied;

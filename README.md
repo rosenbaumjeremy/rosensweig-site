@@ -27,13 +27,11 @@ Export & send, Create notebook and שקלא וטריא are as they are there.
    `main` deploys it.
 2. Workers & Pages → rosensweig-site → Settings → Variables and Secrets → add the secret
    `GEMINI_API_KEY` (for שקלא וטריא).
-3. Public or private:
-   - **Public** (anyone with the link): nothing more. שקלא וטריא stays off for visitors
-     unless `ASK_PUBLIC` is set to `"1"` in `wrangler.jsonc` (their questions use your key).
-   - **Private**: as for the transcriber — Settings → Domains & Routes → workers.dev →
-     Enable Cloudflare Access; put the team domain and the app's AUD tag in
-     `wrangler.jsonc` (`ACCESS_TEAM`, `ACCESS_AUD`), and the allowed emails in the
-     `ALLOWED_EMAIL` secret.
+3. The site is open to everyone; only שקלא וטריא needs a sign-in. Cloudflare Access app
+   `rosensweig-site` (Zero Trust → Access controls → Applications) protects `/signin`, with
+   the policy "Rosensweig site - ask". The worker answers questions only for the emails in
+   `ALLOWED_EMAIL` (`wrangler.jsonc`). To let someone else ask, add their email to both the
+   policy and `ALLOWED_EMAIL`.
 
 ## The home page, מסכתות and his picture
 - `site/data/masechtos.json` lists the מסכתות, in the order they show: Hebrew and English
