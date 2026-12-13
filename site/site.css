@@ -47,3 +47,12 @@
 .topsearch, .lib-controls #libSearch, #shiurExport, #selBar, .item > input[type="checkbox"] { display: none !important; }
 .home-who h2 { margin-bottom: 4px; }
 .home-lead { margin-bottom: 0; }
+
+/* home page: the folders on the left, as on the transcriber; ▸ shows a folder's subfolders */
+.fname-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.ftoggle { border: 0; background: none; padding: 0 2px; margin-inline-start: -4px; font: inherit; font-size: 12px; line-height: 1; color: var(--muted); cursor: pointer; transition: transform .12s; flex: none; }
+.ftoggle:hover { color: var(--accent); }
+.ftoggle.open { transform: rotate(90deg); }
+[dir="rtl"] .ftoggle:not(.open) { transform: scaleX(-1); }
+#view-home .home-hero { margin-bottom: 18px; }
+@media (max-width: 760px) { #view-home .folders { order: 2; } }

@@ -12,19 +12,29 @@
   // folder, and each shiur goes in the מסכת its title names; anything else goes in "Other".
   let conf = null;
   const masechtos = () => (conf = conf || getJson("data/masechtos.json"));
-  const OTHER = "m-other";
+  // The folders are the transcriber's own (data/folders.json), without the
+  // "Rabbi Michael Rosensweig" folder they all sit in: its subfolders are the top level.
+  // Each מסכת in masechtos.json is the top-level folder its `match` names (for the home cards).
   async function arranged() {
-    const [rows, c] = await Promise.all([libraryRaw(), masechtos()]);
-    const list = c.masechtos.map((m, i) => ({ ...m, id: "m-" + m.key, order: i, re: new RegExp(m.match, "i") }));
-    const num = (t) => { const m = String(t).match(/(\d+)\s*$/) || String(t).match(/(\d+)/g); return m ? Number(Array.isArray(m) ? m[m.length - 1] : m[1]) : 0; };
-    const placed = rows.map((r) => {
-      const m = list.find((x) => x.re.test(r.title || ""));
-      return { ...r, folder_id: m ? m.id : OTHER, _order: m ? m.order : 999, _n: num(r.title) };
+    const [rows, c, fj] = await Promise.all([libraryRaw(), masechtos(), getJson("data/folders.json").catch(() => ({ folders: [] }))]);
+    const root = fj.root || null;
+    const raw = (fj.folders || []).filter((f) => f.id !== root);
+    const ids = new Set(raw.map((f) => f.id));
+    const folders = raw.map((f) => ({ ...f, parent_id: f.parent_id && f.parent_id !== root && ids.has(f.parent_id) ? f.parent_id : null }));
+    const below = (id) => { const s = new Set([id]); let grew = true; while (grew) { grew = false; for (const f of folders) if (f.parent_id && s.has(f.parent_id) && !s.has(f.id)) { s.add(f.id); grew = true; } } return s; };
+    const tops = folders.filter((f) => !f.parent_id);
+    const list = c.masechtos.map((m, i) => {
+      const re = new RegExp(m.match, "i");
+      const f = tops.find((x) => re.test(x.name) || x.name.trim().toLowerCase() === m.en.toLowerCase());
+      return { ...m, order: i, re, id: f ? f.id : "m-" + m.key, ids: f ? below(f.id) : new Set() };
     });
-    placed.sort((a, b) => a._order - b._order || a._n - b._n || String(a.title).localeCompare(String(b.title)));
-    const folders = list.map((m) => ({ id: m.id, name: `${m.he} · ${m.en}`, parent_id: null, created_at: "" }));
-    if (placed.some((r) => r.folder_id === OTHER)) folders.push({ id: OTHER, name: "Other shiurim", parent_id: null, created_at: "" });
-    return { rows: placed.map(({ _order, _n, ...r }) => r), folders, conf: c, list };
+    // top-level folders in the order of masechtos.json, then the rest by date
+    const rank = (f) => { const i = list.findIndex((m) => m.id === f.id); return i < 0 ? 999 : i; };
+    folders.sort((a, b) => rank(a) - rank(b) || String(a.created_at).localeCompare(String(b.created_at)));
+    const num = (t) => { const m = String(t).match(/(\d+)\s*$/) || String(t).match(/(\d+)/g); return m ? Number(Array.isArray(m) ? m[m.length - 1] : m[1]) : 0; };
+    const placed = rows.map((r) => ({ ...r, folder_id: r.folder_id && ids.has(r.folder_id) ? r.folder_id : null, _n: num(r.title) }));
+    placed.sort((a, b) => a._n - b._n || String(a.title).localeCompare(String(b.title)));
+    return { rows: placed.map(({ _n, ...r }) => r), folders, conf: c, list };
   }
   const view = () => (arr = arr || arranged());
   const library = async () => (await view()).rows;

@@ -13,7 +13,7 @@
     const box = $("homeMasechtos");
     box.innerHTML = "";
     for (const m of list) {
-      const mine = rows.filter((r) => r.folder_id === m.id);
+      const mine = rows.filter((r) => m.ids.has(r.folder_id));
       const a = el("a", "mcard" + (mine.length ? "" : " empty"));
       a.href = mine.length ? "#library/" + m.id : "#home";
       a.addEventListener("click", () => setTimeout(() => window.scrollTo(0, 0), 60));
@@ -31,9 +31,10 @@
       } else a.appendChild(el("div", "mcard-meta", "Coming soon"));
       box.appendChild(a);
     }
-    const other = rows.filter((r) => r.folder_id === "m-other");
+    // shiurim in folders that are not one of the מסכתות
+    const other = rows.filter((r) => !list.some((m) => m.ids.has(r.folder_id)));
     if (other.length) {
-      const a = el("a", "mcard"); a.href = "#library/m-other";
+      const a = el("a", "mcard"); a.href = "#library/" + (other.every((r) => !r.folder_id) ? "none" : "all");
       a.append(el("div", "mcard-he", "שונות"), el("div", "mcard-en", "Other shiurim"), el("div", "mcard-meta", `${other.length} shiurim`));
       box.appendChild(a);
     }

@@ -122,7 +122,7 @@ function route() {
   document.querySelectorAll("[data-nav]").forEach((a) =>
     a.classList.toggle("on", a.dataset.nav === (view === "s" ? "library" : view)));
   for (const v of ["new", "shiur", "library", "batch", "home"]) $("view-" + v).hidden = true;
-  if (view === "home") { setError(""); syncAsk(false); return window.__showHome(); }
+  if (view === "home") { setError(""); syncAsk(false); window.__showHome(); return renderHomeFolders(); }
   setError("");
   syncAsk(false);
   if (view === "s" && arg) return showShiur(arg, at ? Number(at) : null);
@@ -554,6 +554,12 @@ async function run() {
   }
 }
 
+// the home page's folder list: the same tree as the transcriber's home page
+async function renderHomeFolders() {
+  try { if (!lib) await loadLib(); } catch {}
+  renderFolderTree($("homeFolderList"), null, true);
+}
+
 async function loadRecent() {
   try {
     if (!lib) await loadLib(); else freshenLib();
@@ -562,7 +568,7 @@ async function loadRecent() {
     $("recentBlock").hidden = !lib.length;
     for (const it of lib.slice(0, 5)) box.appendChild(itemRow(it, { select: false }));
   } catch { $("recentBlock").hidden = true; }
-  renderFolderTree($("homeFolderList"), null);
+  renderFolderTree($("homeFolderList"), null, true);
 }
 
 // ------------------------------------------------- summary + מראה מקומות
@@ -1250,17 +1256,23 @@ async function freshenLib() {
 }
 
 // The folder list on the left (library and home page). Counts include subfolders.
-function renderFolderTree(box, active) {
+// With collapsible (the home page), subfolders stay hidden until their parent's ▸ is clicked.
+const openHomeFolders = new Set();
+function renderFolderTree(box, active, collapsible = false) {
   box.innerHTML = "";
   const items = lib || [];
   const count = (fn) => items.filter(fn).length;
-  const row = (key, name, n, depth = 0) => {
+  const row = (key, name, n, depth = 0, toggle = null) => {
     const a = el("a", "frow" + (active === key ? " on" : "") + (depth ? " sub" : ""));
     a.href = "#library/" + encodeURIComponent(key);
     if (depth) a.style.paddingInlineStart = 10 + depth * 16 + "px";
     const label = el("span", "fname", name);
     label.dir = "auto";
-    a.append(label, el("span", "n", lib ? String(n) : ""));
+    if (toggle) {
+      const wrap = el("span", "fname-wrap");
+      wrap.append(toggle, label);
+      a.append(wrap, el("span", "n", lib ? String(n) : ""));
+    } else a.append(label, el("span", "n", lib ? String(n) : ""));
     if (key !== "all") {
       a.addEventListener("dragover", (e) => { e.preventDefault(); a.classList.add("drop"); });
       a.addEventListener("dragleave", () => a.classList.remove("drop"));
@@ -1273,11 +1285,32 @@ function renderFolderTree(box, active) {
     box.appendChild(a);
   };
   row("all", "All shiurim", items.length);
-  row("none", "Not in a folder", count((it) => !it.folder_id));
+  // every shiur here is in a folder, so "Not in a folder" only shows if one is not
+  if (count((it) => !it.folder_id)) row("none", "Not in a folder", count((it) => !it.folder_id));
   if (folders.length) box.appendChild(el("div", "fsep"));
   for (const { f, depth } of folderTree()) {
+    // hidden while any folder above it is closed
+    if (collapsible) {
+      let hidden = false;
+      for (let p = parentOf(f), n = 0; p && n < 50; p = parentOf(folders.find((x) => x.id === p) || {}), n++)
+        if (!openHomeFolders.has(p)) { hidden = true; break; }
+      if (hidden) continue;
+    }
+    let toggle = null;
+    if (collapsible && subfolders(f.id).length) {
+      const isOpen = openHomeFolders.has(f.id);
+      toggle = el("button", "ftoggle" + (isOpen ? " open" : ""), "▸");
+      toggle.type = "button";
+      toggle.title = isOpen ? "Hide subfolders" : "Show subfolders";
+      toggle.setAttribute("aria-expanded", String(isOpen));
+      toggle.addEventListener("click", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (isOpen) openHomeFolders.delete(f.id); else openHomeFolders.add(f.id);
+        renderFolderTree(box, active, collapsible);
+      });
+    }
     const inside = folderAndBelow(f.id);
-    row(f.id, (depth ? "↳ " : "📁 ") + f.name, count((it) => inside.has(it.folder_id)), depth);
+    row(f.id, (depth ? "↳ " : "📁 ") + f.name, count((it) => inside.has(it.folder_id)), depth, toggle);
   }
 }
 
@@ -1748,7 +1781,7 @@ $("addSubfolder").addEventListener("click", async () => {
 });
 $("homeNewFolder").addEventListener("click", async () => {
   const id = await createFolder();
-  if (id) renderFolderTree($("homeFolderList"), null);
+  if (id) renderFolderTree($("homeFolderList"), null, true);
 });
 $("renameFolder").addEventListener("click", async () => {
   const name = (prompt("Rename folder:", folderName(libFolder)) || "").trim();

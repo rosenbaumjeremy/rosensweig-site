@@ -37,11 +37,13 @@ Export & send, Create notebook and שקלא וטריא are as they are there.
 
 ## The home page, מסכתות and his picture
 - `site/data/masechtos.json` lists the מסכתות, in the order they show: Hebrew and English
-  name, סדר, and `match`, the words in a shiur's title that put it in that מסכת. The home
-  page shows a card for each, and the Library's folders are the מסכתות. To add a מסכת,
+  name, סדר, and `match`, the words in a top-level folder's name that make it that מסכת's
+  folder. The home page shows a card for each. The folders (on the home page and in the
+  Library) are the transcriber's own, from `folders.json`, without the "Rabbi Michael
+  Rosensweig" folder they sit in; on the home page ▸ opens a folder's subfolders. To add a מסכת,
   add a line, e.g.
   `{ "key": "kesubos", "he": "כתובות", "en": "Kesubos", "seder": "נשים", "match": "\\b(Kesubos|Ketubot|Kesuvos)\\b" }`.
-  A מסכת with no shiurim yet shows as "Coming soon". Shiurim no מסכת matches go in "Other".
+  A מסכת with no folder yet shows as "Coming soon". Shiurim in other folders show as "Other".
 - His picture: put a photo you have permission to use at `site/rabbi.jpg` (portrait, about
   400×480). Until it's there, the home page shows his initials.
 

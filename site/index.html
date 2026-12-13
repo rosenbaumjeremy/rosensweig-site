@@ -52,6 +52,13 @@
 
   <!-- ============================================================ home -->
   <section id="view-home" class="view" hidden>
+    <div class="lib">
+      <aside class="folders">
+        <h3>Folders</h3>
+        <div id="homeFolderList"></div>
+        <button class="btn ghost small newfolder" id="homeNewFolder">+ New folder</button>
+      </aside>
+      <div class="lib-main">
     <div class="card home-hero">
       <div class="home-who">
         <h2>Rabbi Michael Rosensweig</h2>
@@ -59,20 +66,26 @@
       </div>
     </div>
 
+    <div class="features" aria-label="What each shiur gets">
+      <div class="feat c-blue"><svg class="ico" aria-hidden="true"><use href="#i-wave"/></svg><b>Transcript</b><span>Full, searchable, every line plays</span></div>
+      <div class="feat c-teal"><svg class="ico" aria-hidden="true"><use href="#i-pen"/></svg><b lang="he">תלמיד מובהק</b><span>A student's notes that follow the shiur step by step</span></div>
+      <div class="feat c-indigo"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><b>Summary</b><span>The flow of the shiur and its conclusions, point by point</span></div>
+      <div class="feat c-purple"><svg class="ico" aria-hidden="true"><use href="#i-flow"/></svg><b>Visual summary</b><span>Flow chart of the קושיות, answers and מחלוקות</span></div>
+      <div class="feat c-green"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><b>Sources</b><span>מראה מקומות linked to ספריא</span></div>
+      <div class="feat c-orange"><svg class="ico" aria-hidden="true"><use href="#i-phones"/></svg><b>Audio</b><span>Listen and jump to any moment</span></div>
+      <div class="feat c-pink wide"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg><b lang="he">שקלא וטריא</b><span>Questions answered from the recording, with the times to hear it</span></div>
+    </div>
+
     <div class="section-head"><h3 class="home-h"><span lang="he">מסכתות</span></h3><a href="#library">All shiurim →</a></div>
     <div class="mgrid" id="homeMasechtos"></div>
-
+      </div>
+    </div>
   </section>
 
 
   <!-- ============================================================ new shiur -->
   <section id="view-new" class="view" hidden>
     <div class="lib">
-      <aside class="folders">
-        <h3>Folders</h3>
-        <div id="homeFolderList"></div>
-        <button class="btn ghost small newfolder" id="homeNewFolder">+ New folder</button>
-      </aside>
       <div class="lib-main">
     <div class="card intro">
       <h2>Transcribe a shiur</h2>
