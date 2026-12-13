@@ -24,6 +24,20 @@
       "en": "Kesuvos",
       "seder": "נשים",
       "match": "\\b(Kesuvos|Ketuvot|Ketubot|Kesubos|Kethuboth)\\b"
+    },
+    {
+      "key": "kiddushin",
+      "he": "קידושין",
+      "en": "Kiddushin",
+      "seder": "נשים",
+      "match": "\\b(Kiddushin|Kidushin|Qiddushin)\\b"
+    },
+    {
+      "key": "bavametzia",
+      "he": "בבא מציעא",
+      "en": "Bava Metzia",
+      "seder": "נזיקין",
+      "match": "\\b(Bava Metzia|Bava Metziah|Baba Metzia|Bava Metsia)\\b"
     }
   ]
 }
