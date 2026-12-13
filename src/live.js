@@ -1,6 +1,7 @@
 // Live shiurim: everything the site shows about the shiurim, built from the transcriber's
 // database (DB) as it is now. See "Live shiurim" in README.md.
 //
+//   data/masechtos.json - the list in site/data, plus a card for each new top-level folder
 //   data/folders.json, data/library.json, data/s/<id>.json - the shapes site/shim.js loads
 //   data/sugyos.json   - the מפתח סוגיות: the hand-written index (site/data/sugyos.json) plus
 //                        the shiurim it doesn't have yet in a סוגיא, placed by Gemini (placeNew, on the cron)
@@ -11,7 +12,7 @@
 // Only the folder LIBRARY_ROOT of LIBRARY_OWNER and the folders inside it are ever read.
 // The only thing written is the site's own table, rosensweig_sugyos.
 
-export const LIVE = /^\/data\/(folders\.json|library\.json|sugyos\.json|ask-notes\.json|s\/([0-9a-f-]{36})\.json)$/;
+export const LIVE = /^\/data\/(masechtos\.json|folders\.json|library\.json|sugyos\.json|ask-notes\.json|s\/([0-9a-f-]{36})\.json)$/;
 
 const SUBTREE =
   "WITH RECURSIVE tree(id) AS (SELECT id FROM folders WHERE id = ?1 AND owner = ?2 " +
@@ -59,6 +60,10 @@ async function asset(env, url, path) {
 // -> Response, or null to serve the copy in site/data/
 export async function liveData(env, url, m) {
   if (!owner(env)) return null;
+  if (m[1] === "masechtos.json") {
+    const [f, conf] = await Promise.all([folders(env), asset(env, url, "/data/masechtos.json")]);
+    return f.length ? fresh(withFolders(conf, f, env.LIBRARY_ROOT)) : null;
+  }
   if (m[1] === "folders.json") {
     const f = await folders(env);
     return f.length ? fresh({ root: env.LIBRARY_ROOT, folders: f }) : null;
@@ -91,6 +96,7 @@ export async function liveData(env, url, m) {
 // As the site's Library does it (shim.js): the top-level folder (under LIBRARY_ROOT) that a
 // מסכת's `match` names; failing that, the shiur's title.
 function masechtaOf(conf, flist, root) {
+  conf = withFolders(conf, flist, root);
   const byId = new Map(flist.map((f) => [f.id, f]));
   const top = (id) => { let f = byId.get(id), n = 0; while (f && f.parent_id && f.parent_id !== root && n++ < 50) f = byId.get(f.parent_id); return f; };
   const list = conf.masechtos.map((m) => ({ ...m, re: new RegExp(m.match, "i") }));
@@ -124,6 +130,7 @@ export function dafValue(daf) {
 }
 
 export function buildSugyos(base, list, flist, conf, placed, root) {
+  conf = withFolders(conf, flist, root);
   const mOf = masechtaOf(conf, flist, root);
   const live = new Map(list.map((r) => [r.id, r]));
   const shiurim = {};
@@ -301,6 +308,7 @@ function sourcesText(sources) {
 const talmidText = (t) => String(t || "").split("\n").map((l) => l.replace(/^#+\s*/, "").replace(/^(-\s*)?\[\d+(?::\d+){1,2}\]\s*/, "$1")).join("\n").trim();
 
 export function buildNotes(list, flist, conf, root) {
+  conf = withFolders(conf, flist, root);
   const mOf = masechtaOf(conf, flist, root);
   const order = new Map(conf.masechtos.map((m, i) => [m.key, i]));
   const items = list.map((r) => ({ r, mas: mOf(r), n: numberOf(r.title) })).filter((x) => x.mas && (x.r.summary || x.r.talmid));
@@ -323,4 +331,78 @@ export function buildNotes(list, flist, conf, root) {
     }
   }
   return out;
+}
+
+// ------------------------------------------------------------- the מסכתות
+// data/masechtos.json, plus a card for every top-level folder (under LIBRARY_ROOT) that it
+// doesn't list: a masechta's name (in any usual spelling) gets its Hebrew name and סדר and its
+// place in Shas order; any other folder gets a card with its own name, at the end.
+
+// [key, Hebrew, English, סדר, other spellings]
+const SHAS = [
+  ["berachos", "ברכות", "Berachos", "זרעים", "Berakhot|Brachot|Berachot|Brachos"],
+  ["shabbos", "שבת", "Shabbos", "מועד", "Shabbat|Shabbath|Shabbes"],
+  ["eruvin", "עירובין", "Eruvin", "מועד", "Eiruvin|Erubin"],
+  ["pesachim", "פסחים", "Pesachim", "מועד", "Pesahim|Psachim"],
+  ["shekalim", "שקלים", "Shekalim", "מועד", "Shkalim"],
+  ["yoma", "יומא", "Yoma", "מועד", ""],
+  ["sukkah", "סוכה", "Sukkah", "מועד", "Succah|Sukka|Sukah"],
+  ["beitzah", "ביצה", "Beitzah", "מועד", "Beitza|Beitsah|Betzah|Beitzo"],
+  ["roshhashanah", "ראש השנה", "Rosh Hashanah", "מועד", "Rosh Hashana|Rosh HaShanah|Rosh HaShana"],
+  ["taanis", "תענית", "Taanis", "מועד", "Taanit|Ta'anit|Ta'anis"],
+  ["megillah", "מגילה", "Megillah", "מועד", "Megilla|Megilah"],
+  ["moedkatan", "מועד קטן", "Moed Katan", "מועד", "Mo'ed Katan|Moed Kattan"],
+  ["chagigah", "חגיגה", "Chagigah", "מועד", "Chagiga|Hagigah"],
+  ["yevamos", "יבמות", "Yevamos", "נשים", "Yevamot|Yevamoth|Yebamot"],
+  ["kesuvos", "כתובות", "Kesuvos", "נשים", "Ketuvot|Ketubot|Kesubos|Kethuboth|Kesubot"],
+  ["nedarim", "נדרים", "Nedarim", "נשים", ""],
+  ["nazir", "נזיר", "Nazir", "נשים", ""],
+  ["sotah", "סוטה", "Sotah", "נשים", "Sota"],
+  ["gittin", "גיטין", "Gittin", "נשים", "Gitin|Gitten"],
+  ["kiddushin", "קידושין", "Kiddushin", "נשים", "Kidushin|Qiddushin"],
+  ["bavakamma", "בבא קמא", "Bava Kamma", "נזיקין", "Bava Kama|Baba Kamma|Baba Kama|Bava Qamma"],
+  ["bavametzia", "בבא מציעא", "Bava Metzia", "נזיקין", "Bava Metziah|Baba Metzia|Bava Metsia|Baba Metziah"],
+  ["bavabasra", "בבא בתרא", "Bava Basra", "נזיקין", "Bava Batra|Baba Basra|Baba Batra"],
+  ["sanhedrin", "סנהדרין", "Sanhedrin", "נזיקין", ""],
+  ["makkos", "מכות", "Makkos", "נזיקין", "Makkot|Makot|Makos"],
+  ["shevuos", "שבועות", "Shevuos", "נזיקין", "Shevuot|Shvuot|Shevuoth|Shvuos"],
+  ["avodahzarah", "עבודה זרה", "Avodah Zarah", "נזיקין", "Avoda Zara|Avodah Zara|Avoda Zarah"],
+  ["horayos", "הוריות", "Horayos", "נזיקין", "Horayot|Horiyos|Horiyot"],
+  ["zevachim", "זבחים", "Zevachim", "קדשים", "Zevahim|Zbachim"],
+  ["menachos", "מנחות", "Menachos", "קדשים", "Menachot|Menahot"],
+  ["chullin", "חולין", "Chullin", "קדשים", "Chulin|Hullin"],
+  ["bechoros", "בכורות", "Bechoros", "קדשים", "Bechorot|Bekhorot"],
+  ["arachin", "ערכין", "Arachin", "קדשים", "Arakhin|Erchin"],
+  ["temurah", "תמורה", "Temurah", "קדשים", "Temura"],
+  ["kereisos", "כריתות", "Kereisos", "קדשים", "Keritot|Kerisos|Kreisos"],
+  ["meilah", "מעילה", "Meilah", "קדשים", "Me'ilah|Meila"],
+  ["tamid", "תמיד", "Tamid", "קדשים", ""],
+  ["niddah", "נדה", "Niddah", "טהרות", "Nidah|Nida|Nidda"],
+];
+const shasRe = (s) => new RegExp("^\\s*(" + [s[2], ...(s[4] ? s[4].split("|") : [])].map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "[\\s-]*")).join("|") + ")\\s*$", "i");
+
+export function withFolders(conf, flist, root) {
+  const tops = flist.filter((f) => f.parent_id === root && f.id !== root);
+  const list = conf.masechtos.map((m) => ({ ...m }));
+  const covered = (f) => list.some((m) => new RegExp(m.match, "i").test(f.name) || f.name.trim().toLowerCase() === String(m.en).toLowerCase());
+  const rank = (key) => SHAS.findIndex((s) => s[0] === key);
+  const extra = [];
+  for (const f of tops.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))) {
+    if (covered(f)) continue;
+    const s = SHAS.find((x) => shasRe(x).test(f.name) || f.name.trim() === x[1]);
+    if (s && list.some((m) => m.key === s[0])) continue;
+    const name = f.name.trim();
+    const m = s
+      ? { key: s[0], he: s[1], en: s[2], seder: s[3], match: "\\b" + shasRe(s).source.replace(/^\^\\s\*|\\s\*\$$/g, "") + "\\b", auto: true }
+      : { key: "f-" + f.id.slice(0, 8), he: name, en: name, seder: "", match: "^" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$", auto: true };
+    // the folder's own name always matches it
+    if (s && !new RegExp(m.match, "i").test(name)) m.match = "(" + m.match + "|^" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$)";
+    if (s) {
+      // after the last מסכת that comes before it in Shas
+      let at = 0;
+      list.forEach((x, i) => { const r = rank(x.key); if (r >= 0 && r < rank(s[0])) at = i + 1; });
+      list.splice(at, 0, m);
+    } else extra.push(m);
+  }
+  return { ...conf, masechtos: list.concat(extra) };
 }

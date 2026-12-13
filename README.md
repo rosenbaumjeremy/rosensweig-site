@@ -34,6 +34,12 @@ Export & send, Create notebook and שקלא וטריא are as they are there.
    policy and `ALLOWED_EMAIL`.
 
 ## The home page, מסכתות and his picture
+New top-level folders get a card by themselves: the worker serves `data/masechtos.json` as
+the list below plus every top-level folder (in the transcriber's "Rabbi Michael Rosensweig"
+folder) that it doesn't cover. A folder named for a masechta, in any usual spelling, gets its
+Hebrew name, סדר and place in Shas order (`SHAS` in `src/live.js`); any other folder gets a card
+with its own name. Adding a line below is only needed to change a name or spelling.
+
 - `site/data/masechtos.json` lists the מסכתות, in the order they show: Hebrew and English
   name, סדר, and `match`, the words in a top-level folder's name that make it that מסכת's
   folder. The home page shows a card for each. The folders (on the home page and in the

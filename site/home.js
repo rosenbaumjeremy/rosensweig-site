@@ -19,7 +19,8 @@
       a.addEventListener("click", () => setTimeout(() => window.scrollTo(0, 0), 60));
       const top = el("div", "mcard-top");
       const he = el("span", "mcard-he", m.he); he.lang = "he";
-      top.append(he, el("span", "mcard-seder", "סדר " + m.seder));
+      top.append(he);
+      if (m.seder) top.append(el("span", "mcard-seder", "סדר " + m.seder));
       a.append(top, el("div", "mcard-en", m.en));
       if (mine.length) {
         const nums = mine.map((r) => (String(r.title).match(/(\d+)\s*$/) || [])[1]).filter(Boolean).map(Number);
