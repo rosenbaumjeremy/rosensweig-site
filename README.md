@@ -51,7 +51,7 @@ themselves. To refresh: open the transcriber, export the "Rabbi Michael Rosenswe
 folder (the same requests as listed above), replace `site/data/`, and push.
 
 ## מפתח סוגיות (the "סוגיות" tab)
-The tab next to Library is an index of the סוגיות in the shiurim: per מסכת in daf order, each
+The סוגיות button under Folders (with לפי מסכת and מפתח מושגים under it) opens an index of the סוגיות in the shiurim: per מסכת in daf order, each
 סוגיא with its topics and the shiurim that learn it ("פירוט" shows each shiur's flow), and a
 מפתח מושגים across the מסכתות. It is drawn by `site/sugyos.js` from `site/data/sugyos.json`.
 The index is written by hand in `tools/build_sugyos.py` (short keys: K5 = Kiddushin 5, BM, KT,

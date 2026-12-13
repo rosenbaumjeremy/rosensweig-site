@@ -120,9 +120,9 @@ function route() {
   let [view, arg, at] = (location.hash.slice(1) || "home").split("/");
   if (view !== "s" && view !== "library" && view !== "sugyos") { view = "home"; arg = ""; }
   document.querySelectorAll("[data-nav]").forEach((a) =>
-    a.classList.toggle("on", a.dataset.nav === (view === "s" ? "library" : view)));
+    a.classList.toggle("on", a.dataset.nav === (view === "s" || view === "sugyos" ? "library" : view)));
   for (const v of ["new", "shiur", "library", "batch", "home", "sugyos"]) $("view-" + v).hidden = true;
-  if (view === "sugyos") { setError(""); syncAsk(false); return window.__showSugyos(); }
+  if (view === "sugyos") { setError(""); syncAsk(false); window.__showSugyos(arg); return renderSgFolders(); }
   if (view === "home") { setError(""); syncAsk(false); window.__showHome(); return renderHomeFolders(); }
   setError("");
   syncAsk(false);
@@ -556,6 +556,12 @@ async function run() {
 }
 
 // the home page's folder list: the same tree as the transcriber's home page
+// the Folders list beside the סוגיות index (sugyos.js)
+async function renderSgFolders() {
+  try { if (!lib) await loadLib(); } catch {}
+  renderFolderTree($("sgFolderList"), null);
+}
+
 async function renderHomeFolders() {
   try { if (!lib) await loadLib(); } catch {}
   renderFolderTree($("homeFolderList"), null, true);

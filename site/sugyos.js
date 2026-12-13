@@ -112,19 +112,51 @@
     $("sgEmpty").hidden = shown > 0;
   }
 
-  function show() {
+  const LEAD = {
+    m: "כל הסוגיות שנלמדו בשיעורים, לפי סדר הדפים בכל מסכת. לחצו על שיעור לפתוח אותו, או על \"פירוט\" לראות את מהלך כל שיעור.",
+    c: "מושגים שעולים בכמה מסכתות, עם השיעורים שעוסקים בהם.",
+  };
+
+  function show(arg) {
+    const want = arg === "c" ? "c" : "m";
     for (const v of ["view-new", "view-shiur", "view-library", "view-batch", "view-home"]) { const x = $(v); if (x) x.hidden = true; }
     $("view-sugyos").hidden = false;
-    document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === "sugyos"));
-    if (!drawn) draw().catch(() => { $("sgBody").textContent = "The index could not be loaded."; });
+    $("sgTitle").textContent = want === "c" ? "מפתח מושגים" : "מפתח סוגיות";
+    $("sgLead").textContent = LEAD[want];
+    $("sgJump").hidden = want !== "m";
+    markSide(want);
+    if (!drawn || want !== mode) {
+      mode = want;
+      draw().catch(() => { $("sgBody").textContent = "The index could not be loaded."; });
+    }
+    window.scrollTo(0, 0);
   }
+
+  // the סוגיות buttons under Folders (Home, Library and here)
+  function sideBlock() {
+    const box = el("div", "sg-side"); box.dir = "rtl"; box.lang = "he";
+    const main = el("a", "sg-side-main", "סוגיות"); main.href = "#sugyos/m";
+    const sub = el("div", "sg-side-sub");
+    const a1 = el("a", null, "לפי מסכת"); a1.href = "#sugyos/m"; a1.dataset.sg = "m";
+    const a2 = el("a", null, "מפתח מושגים"); a2.href = "#sugyos/c"; a2.dataset.sg = "c";
+    sub.append(a1, a2);
+    box.append(main, sub);
+    return box;
+  }
+  function markSide(m) {
+    const on = !$("view-sugyos").hidden;
+    document.querySelectorAll(".sg-side").forEach((b) => {
+      b.querySelector(".sg-side-main").classList.toggle("on", on);
+      b.querySelectorAll("[data-sg]").forEach((a) => a.classList.toggle("on", on && a.dataset.sg === m));
+    });
+  }
+  for (const id of ["view-home", "view-library", "view-sugyos"]) {
+    const aside = document.querySelector("#" + id + " .folders");
+    if (aside) aside.appendChild(sideBlock());
+  }
+  window.addEventListener("hashchange", () => { if (!location.hash.startsWith("#sugyos")) markSide(); });
+
   window.__showSugyos = show;
 
   $("sgFilter").addEventListener("input", filter);
-  document.querySelectorAll("#sgModes button").forEach((b) => b.addEventListener("click", () => {
-    mode = b.dataset.mode;
-    document.querySelectorAll("#sgModes button").forEach((x) => x.classList.toggle("on", x === b));
-    $("sgJump").hidden = mode !== "m";
-    draw().catch(() => {});
-  }));
 })();

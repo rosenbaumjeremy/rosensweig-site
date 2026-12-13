@@ -40,7 +40,6 @@
       <a href="#home" data-nav="home">Home</a>
       <a href="#library" data-nav="library">Library</a>
       <a href="https://claude.ai/artifact/KEwZDRZLjC524CjX4FQTGb" target="_blank" rel="noopener" class="asklink" dir="rtl" lang="he" title="Ask Claude about all of Rabbi Rosensweig's shiurim">שאלו את Claude ↗</a>
-      <a href="#sugyos" data-nav="sugyos"><span class="heb-nav" lang="he">סוגיות</span></a>
     </nav>
     <form class="topsearch" id="topSearch" role="search">
       <input type="search" id="topSearchInput" placeholder="Search shiurim…" aria-label="Search shiurim" autocomplete="off">
@@ -325,21 +324,23 @@
 
   <!-- ============================================================ סוגיות (index) -->
   <section id="view-sugyos" class="view" hidden>
-    <div class="sg-wrap" dir="rtl" lang="he">
-      <div class="sg-top">
-        <h2 class="sg-title">מפתח סוגיות</h2>
-        <p class="sg-lead">כל הסוגיות שנלמדו בשיעורים, לפי סדר הדפים בכל מסכת. לחצו על שיעור לפתוח אותו, או על "פירוט" לראות את מהלך כל שיעור.</p>
-        <div class="sg-controls">
-          <input type="search" id="sgFilter" placeholder="חיפוש סוגיא, מושג או ראשון" autocomplete="off" dir="auto">
-          <div class="sg-seg" id="sgModes" role="group" aria-label="תצוגה">
-            <button type="button" data-mode="m" class="on">לפי מסכת</button>
-            <button type="button" data-mode="c">מפתח מושגים</button>
+    <div class="lib">
+      <aside class="folders">
+        <h3>Folders</h3>
+        <div id="sgFolderList"></div>
+      </aside>
+      <div class="lib-main sg-wrap" dir="rtl" lang="he">
+        <div class="sg-top">
+          <h2 class="sg-title" id="sgTitle">מפתח סוגיות</h2>
+          <p class="sg-lead" id="sgLead"></p>
+          <div class="sg-controls">
+            <input type="search" id="sgFilter" placeholder="חיפוש סוגיא, מושג או ראשון" autocomplete="off" dir="auto">
           </div>
+          <nav class="sg-jump" id="sgJump" aria-label="מסכתות"></nav>
         </div>
-        <nav class="sg-jump" id="sgJump" aria-label="מסכתות"></nav>
+        <div id="sgBody"></div>
+        <p class="muted" id="sgEmpty" hidden>לא נמצאו סוגיות.</p>
       </div>
-      <div id="sgBody"></div>
-      <p class="muted" id="sgEmpty" hidden>לא נמצאו סוגיות.</p>
     </div>
   </section>
 

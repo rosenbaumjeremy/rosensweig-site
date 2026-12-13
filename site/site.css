@@ -58,7 +58,7 @@
 @media (max-width: 760px) { #view-home .folders { order: 2; } }
 
 /* ---------- מפתח סוגיות (sugyos.js) ---------- */
-.sg-wrap { max-width: 980px; margin: 0 auto; }
+.sg-wrap { min-width: 0; }
 .sg-top { padding: 4px 0 10px; margin-bottom: 6px; }
 .sg-title { font: 700 clamp(28px, 4vw, 38px)/1.1 var(--serif); color: var(--accent); margin: 6px 0 4px; }
 .sg-lead { margin: 0 0 12px; color: var(--muted); font-family: var(--serif); font-size: 17px; }
@@ -101,3 +101,14 @@
 
 /* link to the "Ask Claude" page */
 .asklink { color: var(--gold) !important; font-weight: 600; }
+/* the סוגיות buttons under Folders */
+.sg-side { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); flex-basis: 100%; }
+.sg-side-main { display: block; text-align: center; font: 700 18px/1 var(--serif); padding: 10px 12px; border-radius: var(--radius);
+  background: var(--accent); color: var(--card); text-decoration: none; box-shadow: 0 2px 8px rgba(22, 48, 92, .2); }
+.sg-side-main:hover { filter: brightness(1.12); }
+.sg-side-sub { display: flex; gap: 6px; margin-top: 6px; }
+.sg-side-sub a { flex: 1; text-align: center; font: 600 13.5px/1 var(--serif); padding: 7px 4px; border-radius: var(--radius);
+  background: var(--accent-soft); color: var(--accent); text-decoration: none; white-space: nowrap; }
+.sg-side-sub a:hover, .sg-side-sub a.on { background: var(--gold); color: var(--card); }
+.sg-side-main.on { box-shadow: 0 0 0 2px var(--gold); }
+@media (max-width: 760px) { .sg-side { margin-top: 6px; padding-top: 8px; } #view-sugyos .folders { order: 0; } }
