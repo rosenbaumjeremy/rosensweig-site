@@ -137,7 +137,7 @@ function essayBlocks(md, blocks) {
   flush();
   if (notes.length) {
     blocks.push({ k: "pt", text: isRtl(notes.join(" ")) ? "הערות" : "Notes" });
-    for (const n of notes) blocks.push({ k: "why", text: n, rtl: isRtl(n) });
+    blocks.push({ k: "srcpara", text: notes.join("   ") });
   }
 }
 

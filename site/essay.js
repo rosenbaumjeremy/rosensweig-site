@@ -141,20 +141,21 @@ export function essayView(md) {
   if (notes.size) {
     const heb = [...notes.values()].filter((t) => /^[^A-Za-z]*[\u0590-\u05FF]/.test(t)).length > notes.size / 2;
     const h = el("h3", "es-head es-notes-h", heb ? "הערות" : "Notes");
-    const ol = el("ol", "es-notes");
-    if (heb) { h.dir = ol.dir = "rtl"; ol.classList.add("heb-notes"); }
+    // the notes as one running paragraph, to keep them short on the page
+    const box = el("p", "es-notes");
+    if (heb) { h.dir = box.dir = "rtl"; box.classList.add("heb-notes"); }
     art.appendChild(h);
     for (const [n, t] of notes) {
-      const li = el("li");
-      li.id = "es-note-" + n; li.value = Number(n);
-      inline(li, t, new Map());
-      const back = el("a", "es-back", " ↩");
+      const one = el("span", "es-note");
+      one.id = "es-note-" + n;
+      const back = el("a", "es-num", n + ".");
       back.href = "#"; back.title = "Back to the text";
       back.addEventListener("click", (e) => { e.preventDefault(); const r = document.getElementById("es-ref-" + n); if (r) r.scrollIntoView({ behavior: "smooth", block: "center" }); });
-      li.appendChild(back);
-      ol.appendChild(li);
+      one.append(back, " ");
+      inline(one, t, new Map());
+      box.append(one, " ");
     }
-    art.appendChild(ol);
+    art.appendChild(box);
   }
   return art;
 }

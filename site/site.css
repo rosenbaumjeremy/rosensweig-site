@@ -132,9 +132,10 @@
 .essay .es-fn { font-size: .7em; line-height: 0; margin-inline-start: 1px; }
 .essay .es-fn a { text-decoration: none; color: var(--c-text); font-weight: 700; padding: 0 1px; }
 .essay .es-notes-h { font-size: 16px; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); padding-top: 18px; }
-.essay .es-notes { font-size: 14.5px; line-height: 1.65; padding-inline-start: 22px; }
-.essay .es-notes li { margin: 0 0 6px; border-radius: 4px; }
-.essay .es-notes li.flash { animation: paraflash 1.8s ease; }
+.essay .es-notes { font-size: 14px; line-height: 1.7; text-align: justify; }
+.essay .es-note { margin-inline-end: .5em; border-radius: 4px; }
+.essay .es-num { font-weight: 700; text-decoration: none; color: var(--c-text); }
+.essay .es-note.flash { animation: paraflash 1.8s ease; }
 .essay .es-back { text-decoration: none; color: var(--c-text); }
 @media (max-width: 560px) { .essay { font-size: 16px; } .essay p { text-align: start; } }
 .essay .heb-notes { font-family: "FrankRuhl", serif; font-size: 15.5px; }
