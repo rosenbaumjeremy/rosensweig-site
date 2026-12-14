@@ -7,6 +7,7 @@ import { formatTs, formatDate, appendMixed, isRtl, sefariaUrl, parseSummary, sum
 import { initAsk, sync as syncAsk } from "./ask.js";
 import { buildDoc, prepareCharts, makeDocx, makePdf, preloadPdf, downloadFile, canShareFiles } from "./export.js";
 import { showBatch } from "./batch.js";
+import { loadEssay, essayView, essayPlain } from "./essay.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -946,6 +947,25 @@ function renderChartPanel(t) {
   }
 }
 
+// The Essay tab: the shiur written up as a journal article, when there is one.
+function renderEssayPanel(t) {
+  const area = $("essayArea"), tab = document.querySelector('.subtabs [data-tab="essay"]');
+  area.innerHTML = "";
+  tab.hidden = true;
+  loadEssay(t.id).then((md) => {
+    if (current !== t) return;
+    area.innerHTML = "";
+    if (!md) { tab.hidden = true; if (activeTab === "essay") setTab("transcript"); return; }
+    tab.hidden = false;
+    const tools = el("div", "panel-tools");
+    tools.appendChild(el("span", "muted small", "The shiur written up as an article, from the recording and the notes. Written by Claude (AI) in Rabbi Rosensweig's style; not written or reviewed by him."));
+    const copy = el("button", "btn ghost small", "Copy");
+    copy.addEventListener("click", async () => { await navigator.clipboard.writeText(essayPlain(md)); toast("Essay copied"); });
+    tools.appendChild(copy);
+    area.append(tools, essayView(md));
+  });
+}
+
 function renderTalmidPanel(t) {
   const area = $("talmidArea");
   area.innerHTML = "";
@@ -1007,6 +1027,7 @@ function renderPanels() {
   const t = current;
   renderChartPanel(t);
   renderTalmidPanel(t);
+  renderEssayPanel(t);
   const sum = $("summaryArea"), src = $("sourcesArea");
   sum.innerHTML = ""; src.innerHTML = "";
   $("srcCount").textContent = t.mekorot && t.mekorot.length ? t.mekorot.length : "";

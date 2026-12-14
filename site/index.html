@@ -242,6 +242,7 @@
     <nav class="subtabs" role="tablist">
       <button role="tab" data-tab="transcript" class="on c-blue"><svg class="ico" aria-hidden="true"><use href="#i-wave"/></svg>Transcript</button>
       <button role="tab" data-tab="talmid" class="c-teal"><svg class="ico" aria-hidden="true"><use href="#i-pen"/></svg><span lang="he">תלמיד מובהק</span></button>
+      <button role="tab" data-tab="essay" class="c-pink" hidden><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>Essay</button>
       <button role="tab" data-tab="summary" class="c-indigo"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>Summary</button>
       <button role="tab" data-tab="chart" class="c-purple"><svg class="ico" aria-hidden="true"><use href="#i-flow"/></svg>Flow Charts</button>
       <button role="tab" data-tab="sources" class="c-green"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span lang="he">מראה מקומות</span> <span class="count" id="srcCount"></span></button>
@@ -257,6 +258,10 @@
 
     <div class="card tabpanel" data-panel="talmid" data-c="teal" hidden>
       <div id="talmidArea"></div>
+    </div>
+
+    <div class="card tabpanel" data-panel="essay" data-c="pink" hidden>
+      <div id="essayArea"></div>
     </div>
 
     <div class="card tabpanel" data-panel="summary" data-c="indigo" hidden>
