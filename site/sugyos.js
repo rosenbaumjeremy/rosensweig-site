@@ -98,6 +98,109 @@
     })());
   }
 
+  // ------------------------------------------------------------ מפתח מקורות
+  // Every source in the shiurim's מראה מקומות, grouped by work (רמב״ם, תוספות, גמרא…), then by
+  // book (מסכת, הלכות, חומש), then each reference with the shiurim that cite it.
+  const MULTI = ["השגות הראב״ד", "תוספות הרא״ש", "תוספות רי״ד", "שיטה מקובצת", "קצות החושן", "נתיבות המשפט", "אבני מלואים",
+    "פני יהושע", "מנחת חינוך", "ספר החינוך", "בית שמואל", "חלקת מחוקק", "בעל המאור", "בעל העיטור", "שולחן ערוך", "אור שמח",
+    "לחם משנה", "כסף משנה", "מגיד משנה", "העמק שאלה", "תרומת הדשן", "פסקי רי״ד", "שב שמעתתא", "ים של שלמה", "תלמוד ירושלמי", "תלמוד בבלי", "פירוש המשניות"];
+  const TWO = new Set(["ספר", "שו״ת", "חידושי", "תשובות", "תשובת", "הגהות", "בעל", "בית", "פני", "אבני", "קצות", "מנחת", "אור", "העמק", "נתיבות", "לחם", "כסף", "מגיד", "תרומת", "שיטה", "פירוש", "רבינו", "רבנו"]);
+  const SAME = { "תלמוד בבלי": "גמרא", "בבלי": "גמרא", "תלמוד ירושלמי": "ירושלמי", "שולחן ערוך": "שו״ע", "רש״בם": "רשב״ם",
+    "חידושי הרשב״א": "רשב״א", "חידושי הרמב״ן": "רמב״ן", "חידושי הריטב״א": "ריטב״א", "חידושי הר״ן": "ר״ן", "חידושי הרא״ה": "רא״ה",
+    "אבני מילואים": "אבני מלואים", "חידושי הגר״ח": "חידושי רבנו חיים", "חידושי רבינו חיים": "חידושי רבנו חיים", "ראב״ד": "השגות הראב״ד" };
+  const GEM = { א: 1, ב: 2, ג: 3, ד: 4, ה: 5, ו: 6, ז: 7, ח: 8, ט: 9, י: 10, כ: 20, ך: 20, ל: 30, מ: 40, ם: 40, נ: 50, ן: 50, ס: 60, ע: 70, פ: 80, ף: 80, צ: 90, ץ: 90, ק: 100, ר: 200, ש: 300, ת: 400 };
+  const isNum = (w) => {
+    const t = w.replace(/[״׳"'.:,]/g, "");
+    if (/^\d+$/.test(t)) return true;
+    if (!t || t.length > 4 || /[^א-ת]/.test(t) || /^(קמא|בתרא|ציצית|עדות|טוב|פסח|חטא|נגע)$/.test(t)) return false;   // בבא קמא is a name
+    if (/[״׳"']/.test(w)) return true;                     // ל״א, ט׳
+    const v = [...t].map((c) => GEM[c]);
+    // a number's letters go down (קכ״ג), only ת repeats (תת): בבא, רות, שבת are words
+    return v.every((x, i) => i === 0 || x < v[i - 1] || (x === 400 && v[i - 1] === 400)) && t.length <= 3;
+  };
+  const isLoc = (w) => /[.:]$|:/.test(w) || /^(ע״[אב]|פרק|פ״|סימן|סי׳|ס״ק|סק״|ד״ה|דף|אות|עמוד|שם|הלכה|משנה)$/.test(w) || isNum(w);
+  function parseCited(raw) {
+    let t = String(raw || "").replace(/(?<=[א-ת])"(?=[א-ת])/g, "״").replace(/(?<=[א-ת])'(?=\s|$)/g, "׳").replace(/\s+/g, " ").trim();
+    let work = MULTI.find((m) => t === m || t.startsWith(m + " "));
+    let rest;
+    if (work) rest = t.slice(work.length).trim();
+    else {
+      const w = t.split(" ");
+      let n = 1;
+      if (TWO.has(w[0]) && w[1]) n = (w[1] === "רבנו" || w[1] === "רבינו" || w[1] === "הגר״ח") && w[2] ? 3 : 2;
+      work = w.slice(0, n).join(" "); rest = w.slice(n).join(" ");
+    }
+    work = SAME[work] || work;
+    const w = rest ? rest.split(" ") : [];
+    const book = [];
+    let i = 0;
+    if (w[0] === "הל׳" || w[0] === "הלכות") { book.push("הל׳"); i = 1; }
+    for (; i < w.length && !isLoc(w[i]); i++) book.push(w[i]);
+    const bk = book.join(" ").replace(/ואבידה/g, "ואבדה").replace(/זכייה/g, "זכיה").replace(/ כותרת$/, "");
+    return { work, book: bk, loc: w.slice(i).join(" "), full: t };
+  }
+  let srcData = null;
+  const loadSources = () => (srcData = srcData || fetch("data/library.json").then((r) => r.json()).then((lib) => {
+    const works = new Map();
+    for (const it of lib) {
+      let src = it.sources;
+      try { if (typeof src === "string") src = JSON.parse(src); } catch { src = []; }
+      for (const s of src || []) {
+        if (!s || !s.cited) continue;
+        const p = parseCited(s.cited);
+        if (!works.has(p.work)) works.set(p.work, { he: p.work, n: 0, books: new Map() });
+        const W = works.get(p.work); W.n++;
+        if (!W.books.has(p.book)) W.books.set(p.book, new Map());
+        const refs = W.books.get(p.book), key = p.loc || "—";
+        if (!refs.has(key)) refs.set(key, { loc: p.loc, full: p.full, ids: new Set() });
+        refs.get(key).ids.add(it.id);
+      }
+    }
+    return [...works.values()].sort((a, b) => b.n - a.n || a.he.localeCompare(b.he, "he"));
+  }));
+  const locKey = (loc) => { // ב. < ב: < ג. … : by the first number in the reference, then by עמוד
+    const w = String(loc || "").split(" ")[0] || "";
+    const t = w.replace(/[״׳"'.:,]/g, "").split(/[:]/)[0];
+    const v = /^\d+$/.test(t) ? Number(t) : [...t].reduce((s, c) => s + (GEM[c] || 0), 0);
+    return v * 2 + (/:/.test(w) && !/:[א-ת]/.test(w) ? 1 : 0);
+  };
+  async function drawSources(body, jump, D, info) {
+    const works = await loadSources();
+    for (const [wi, W] of works.entries()) {
+      const sec = el("section", "sg-mas sg-src"); sec.id = "sg-s" + wi;
+      const h = el("h3", "sg-mas-h"); h.append(el("span", "sg-mas-he", W.he), el("span", "sg-mas-en", W.n + " ציטוטים"));
+      sec.appendChild(h);
+      const books = [...W.books].sort((a, b) => a[0].localeCompare(b[0], "he"));
+      for (const [book, refs] of books) {
+        const grp = el("div", "sg-src-group");
+        if (book) grp.appendChild(el("div", "sg-src-book", book));
+        sec.appendChild(grp);
+        for (const r of [...refs.values()].sort((a, b) => locKey(a.loc) - locKey(b.loc) || a.loc.localeCompare(b.loc, "he"))) {
+          const row = el("div", "sg-row sg-concept");
+          const nm = el("div", "sg-name"); nm.append((r.loc || book || W.he) + " ", el("span", "sg-count", String(r.ids.size)));
+          row.appendChild(nm);
+          const chips = el("div", "sg-chips");
+          let last = null;
+          for (const id of [...r.ids].sort((a, b) => { const x = info(a), y = info(b); return (x && y) ? (x.m.localeCompare(y.m, "he") || x.n - y.n) : 0; })) {
+            const sh = info(id); if (!sh) continue;
+            if (sh.m !== last) { chips.appendChild(el("span", "sg-chip-m", sh.m)); last = sh.m; }
+            chips.appendChild(chip(id, sh));
+          }
+          row.appendChild(chips);
+          row.dataset.q = norm(r.full + " " + W.he + " " + book);
+          row.dataset.deep = "";
+          grp.appendChild(row);
+        }
+      }
+      body.appendChild(sec);
+      if (W.n >= 15 || wi < 12) {
+        const j = el("a", "sg-jumpa", W.he); j.href = "#sugyos/s";
+        j.addEventListener("click", (e) => { e.preventDefault(); sec.scrollIntoView({ behavior: "smooth", block: "start" }); });
+        jump.appendChild(j);
+      }
+    }
+  }
+
   async function draw() {
     const D = await load();
     const body = $("sgBody"), jump = $("sgJump");
@@ -113,6 +216,9 @@
         j.addEventListener("click", (e) => { e.preventDefault(); sec.scrollIntoView({ behavior: "smooth", block: "start" }); });
         jump.appendChild(j);
       }
+    } else if (mode === "s") {
+      const { info } = await conceptHits(D);
+      await drawSources(body, jump, D, info);
     } else {
       const { info, found } = await conceptHits(D);
       // default: one list by א–ב, in sections by first letter; or grouped by subject
@@ -175,6 +281,7 @@
         else if (det.dataset.auto === "1") { det.hidden = true; det.dataset.auto = ""; if (more) more.textContent = "פירוט ▾"; }
       }
     });
+    document.querySelectorAll("#sgBody .sg-src-group").forEach((g) => { g.hidden = !g.querySelector(".sg-row:not([hidden])"); });
     document.querySelectorAll("#sgBody .sg-mas").forEach((sec) => { sec.hidden = !sec.querySelector(".sg-row:not([hidden])"); });
     $("sgEmpty").hidden = shown > 0;
   }
@@ -182,13 +289,14 @@
   const LEAD = {
     m: "כל הסוגיות שנלמדו בשיעורים, לפי סדר הדפים בכל מסכת. לחצו על שיעור לפתוח אותו, או על \"פירוט\" לראות את מהלך כל שיעור.",
     c: "מושגים ונושאים, עם כל השיעורים שעוסקים בהם. המספר ליד כל מושג הוא מספר השיעורים.",
+    s: "כל המקורות שצוטטו במראה המקומות של השיעורים, לפי ספר: גמרא, רמב״ם, תוספות וכו׳, ובתוך כל ספר לפי מסכת, הלכות או חומש. המספר הוא מספר השיעורים שמצטטים את המקור.",
   };
 
   function show(arg) {
-    const want = arg === "c" ? "c" : "m";
+    const want = arg === "c" ? "c" : arg === "s" ? "s" : "m";
     for (const v of ["view-new", "view-shiur", "view-library", "view-batch", "view-home"]) { const x = $(v); if (x) x.hidden = true; }
     $("view-sugyos").hidden = false;
-    $("sgTitle").textContent = want === "c" ? "מפתח מושגים" : "מפתח סוגיות";
+    $("sgTitle").textContent = want === "c" ? "מפתח מושגים" : want === "s" ? "מפתח מקורות" : "מפתח סוגיות";
     $("sgLead").textContent = LEAD[want];
     $("sgGroup").hidden = want !== "c";
     markSide(want);
@@ -206,7 +314,8 @@
     const sub = el("div", "sg-side-sub");
     const a1 = el("a", null, "לפי מסכת"); a1.href = "#sugyos/m"; a1.dataset.sg = "m";
     const a2 = el("a", null, "מפתח מושגים"); a2.href = "#sugyos/c"; a2.dataset.sg = "c";
-    sub.append(a1, a2);
+    const a3 = el("a", null, "מפתח מקורות"); a3.href = "#sugyos/s"; a3.dataset.sg = "s";
+    sub.append(a1, a2, a3);
     box.append(main, sub);
     return box;
   }
