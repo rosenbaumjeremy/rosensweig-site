@@ -2010,9 +2010,11 @@ async function buildFile() {
     chartPlace: form.elements.chartPlace.value,
     sources: form.elements.sources.checked,
     transcript: form.elements.transcript.checked,
+    essay: form.elements.essay.checked,
   };
-  if (!include.summary && !include.talmid && !include.chart && !include.sources && !include.transcript) throw new Error("Choose at least one thing to include.");
+  if (!include.essay && !include.summary && !include.talmid && !include.chart && !include.sources && !include.transcript) throw new Error("Choose at least one thing to include.");
   const shiurim = await exportJob.get(include);
+  if (include.essay) for (const s of shiurim) s.essay = await loadEssay(s.id);
   const doc = buildDoc(shiurim, include, exportJob.docTitle);
   if (include.chart) await prepareCharts(doc);
   const file = form.elements.format.value === "pdf" ? await makePdf(doc) : makeDocx(doc);

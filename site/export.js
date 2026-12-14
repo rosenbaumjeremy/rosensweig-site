@@ -23,7 +23,7 @@ export function buildDoc(shiurim, include, docTitle) {
   const appendix = many && include.chart && include.chartPlace === "appendix";
   if (many) {
     // front page: a table of contents (page numbers are filled in by the PDF writer)
-    const what = [include.summary && "summaries", include.talmid && "תלמיד מובהק", include.chart && "visual summaries", include.sources && "מראה מקומות", include.transcript && "transcripts"]
+    const what = [include.essay && "essays", include.summary && "summaries", include.talmid && "תלמיד מובהק", include.chart && "visual summaries", include.sources && "מראה מקומות", include.transcript && "transcripts"]
       .filter(Boolean).join(" · ");
     blocks.push({
       k: "toc", title: docTitle,
@@ -45,6 +45,11 @@ export function buildDoc(shiurim, include, docTitle) {
     if (s.duration) bits.push(formatTs(s.duration));
     blocks.push({ k: "meta", text: bits.join(" · ") });
 
+    if (include.essay) {
+      blocks.push({ k: "h2", text: "Essay" });
+      if (s.essay) essayBlocks(s.essay, blocks);
+      else blocks.push({ k: "meta", text: "No essay yet." });
+    }
     if (include.summary) {
       blocks.push({ k: "h2", text: "Summary" });
       if (s.summary) {
@@ -110,6 +115,30 @@ export function buildDoc(shiurim, include, docTitle) {
     });
   }
   return { title: many ? docTitle : (shiurim[0] && shiurim[0].title) || docTitle, blocks };
+}
+
+// The essay (site/data/essays/<id>.md) as blocks: its title and sections as headings, the
+// paragraphs, quotations in Hebrew, and its notes at the end. Footnote marks stay as [n].
+function essayBlocks(md, blocks) {
+  const plain = (t) => t.replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*([^*]+)\*/g, "$1").replace(/\[\^(\d+)\]/g, "[$1]").trim();
+  const notes = [];
+  let para = [];
+  const flush = () => { if (para.length) blocks.push({ k: "p", text: plain(para.join(" ")) }); para = []; };
+  md.replace(/\r/g, "").split("\n").forEach((l, i) => {
+    let m;
+    if ((m = l.match(/^\[\^(\d+)\]:\s*(.*)$/))) { flush(); notes.push(`${m[1]}. ${plain(m[2])}`); return; }
+    if (!l.trim()) return flush();
+    if ((m = l.match(/^#\s+(.*)/))) { flush(); blocks.push({ k: "h3", text: plain(m[1]) }); return; }
+    if ((m = l.match(/^##\s+(.*)/))) { flush(); blocks.push({ k: "pt", text: plain(m[1]) }); return; }
+    if ((m = l.match(/^\*([^*].*)\*$/)) && i < 4) { flush(); blocks.push({ k: "why", text: plain(m[1]) }); return; }
+    if ((m = l.match(/^>\s?(.*)/))) { flush(); blocks.push({ k: "p", text: plain(m[1]), rtl: isRtl(m[1]) }); return; }
+    para.push(l.trim());
+  });
+  flush();
+  if (notes.length) {
+    blocks.push({ k: "pt", text: isRtl(notes.join(" ")) ? "הערות" : "Notes" });
+    for (const n of notes) blocks.push({ k: "why", text: n, rtl: isRtl(n) });
+  }
 }
 
 // The visual summary as text: each study card (question, opinions, נפקא מינה) or,
