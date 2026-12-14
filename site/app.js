@@ -766,8 +766,40 @@ function renderShiur() {
   });
   renderPanels();
   setTab(activeTab);
+  renderNeighbors(t);
   checkLinks(t);
   syncAsk(true);
+}
+
+// Previous / next shiur: the shiurim of the same folder, in the Library's order (by number).
+async function renderNeighbors(t) {
+  const boxes = [$("shiurNavTop"), $("shiurNavBottom")];
+  boxes.forEach((b) => { b.hidden = true; b.innerHTML = ""; });
+  if (!t.id) return;
+  try { if (!lib) await loadLib(); } catch { return; }
+  if (current !== t) return;
+  const here = lib.find((x) => x.id === t.id);
+  const folder = here ? here.folder_id : t.folder_id;
+  const list = lib.filter((x) => x.folder_id === folder);
+  const i = list.findIndex((x) => x.id === t.id);
+  if (i < 0) return;
+  const prev = list[i - 1], next = list[i + 1];
+  if (!prev && !next) return;
+  for (const box of boxes) {
+    const link = (it, cls, arrow, label) => {
+      if (!it) { box.appendChild(el("span", "nav-gap")); return; }
+      const a = el("a", "nav-link " + cls);
+      a.href = "#s/" + it.id;
+      a.title = label + ": " + it.title;
+      const small = el("span", "nav-what", (cls === "prev" ? arrow + " " : "") + label + (cls === "next" ? " " + arrow : ""));
+      const name = el("span", "nav-title", it.title);
+      a.append(small, name);
+      box.appendChild(a);
+    };
+    link(prev, "prev", "←", "Previous shiur");
+    link(next, "next", "→", "Next shiur");
+    box.hidden = false;
+  }
 }
 
 // From the Ask sidebar: show that moment in the transcript and play the audio from there.

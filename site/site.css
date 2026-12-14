@@ -145,3 +145,13 @@
 .c-gold, [data-c="gold"] { --c: var(--gold); --c-soft: var(--gold-soft); --c-text: var(--gold-text); }
 .feat.half { grid-column: 1 / -1; }
 @media (min-width: 900px) { .feat.half { grid-column: span 3; } }
+
+/* ---------- previous / next shiur ---------- */
+.shiur-nav { display: flex; justify-content: space-between; gap: 10px; margin: 10px 0 0; }
+.shiur-nav.bottom { margin: 18px 0 6px; }
+.shiur-nav .nav-link { display: flex; flex-direction: column; gap: 1px; max-width: 48%; padding: 7px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card, transparent); color: var(--ink); text-decoration: none; transition: border-color .15s, box-shadow .15s; }
+.shiur-nav .nav-link:hover { border-color: var(--gold); box-shadow: 0 3px 10px rgba(22, 48, 92, .08); }
+.shiur-nav .nav-link.next { margin-inline-start: auto; text-align: end; }
+.shiur-nav .nav-what { font-size: 12px; color: var(--muted); }
+.shiur-nav .nav-title { font-size: 14.5px; font-weight: 600; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
