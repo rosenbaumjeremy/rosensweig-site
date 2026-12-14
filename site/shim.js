@@ -98,7 +98,7 @@
   window.fetch = function (input, init) {
     const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const url = new URL(raw, location.href);
-    if (url.origin === location.origin && url.pathname.startsWith("/api/") && url.pathname !== "/api/gemini") {
+    if (url.origin === location.origin && url.pathname.startsWith("/api/") && url.pathname !== "/api/gemini" && url.pathname !== "/api/essays/send") {
       const method = ((init && init.method) || (input && input.method) || "GET").toUpperCase();
       return answer(url, method);
     }

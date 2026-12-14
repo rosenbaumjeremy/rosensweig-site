@@ -10,8 +10,8 @@
         (e.failed_so_far ? ` · ${e.failed_so_far} failed (sent again)` : ""));
     } catch { say(""); }
   }
-  fetch("/api/me").then((r) => r.json()).then((me) => {
-    if (!me.email) return;
+  // always shown: pressing it without being signed in goes to the sign-in page first
+  (function () {
     $("essaySend").hidden = false;
     status();
     $("essayGo").addEventListener("click", async () => {
@@ -26,5 +26,5 @@
       } catch (err) { say("Could not send: " + err.message); }
       b.disabled = false;
     });
-  }).catch(() => {});
+  })();
 })();
