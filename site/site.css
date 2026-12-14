@@ -125,16 +125,23 @@
 .essay .heb { font-family: "FrankRuhl", serif; font-size: 1.05em; }
 .essay .es-title { font: 700 clamp(24px, 3.4vw, 30px)/1.25 Georgia, serif; text-align: center; margin: 10px 0 6px; text-wrap: balance; }
 .essay .es-sub { text-align: center; font-style: italic; opacity: .8; margin: 0 0 26px; }
-.essay .es-head { font: 700 19px/1.35 Georgia, serif; margin: 30px 0 8px; color: var(--pink-text); }
+.essay .es-head { font: 700 19px/1.35 Georgia, serif; margin: 30px 0 8px; color: var(--c-text); }
 .essay p { margin: 0 0 14px; text-align: justify; hyphens: auto; }
-.essay blockquote { margin: 6px 0 18px; padding: 8px 18px; border-inline-start: 3px solid var(--pink); background: var(--pink-soft); border-radius: 6px; font-size: 1.02em; }
+.essay blockquote { margin: 6px 0 18px; padding: 8px 18px; border-inline-start: 3px solid var(--c); background: var(--c-soft); border-radius: 6px; font-size: 1.02em; }
 .essay blockquote[dir="rtl"] { font-family: "FrankRuhl", serif; font-size: 1.12em; line-height: 1.9; }
 .essay .es-fn { font-size: .7em; line-height: 0; margin-inline-start: 1px; }
-.essay .es-fn a { text-decoration: none; color: var(--pink-text); font-weight: 700; padding: 0 1px; }
+.essay .es-fn a { text-decoration: none; color: var(--c-text); font-weight: 700; padding: 0 1px; }
 .essay .es-notes-h { font-size: 16px; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); padding-top: 18px; }
 .essay .es-notes { font-size: 14.5px; line-height: 1.65; padding-inline-start: 22px; }
 .essay .es-notes li { margin: 0 0 6px; border-radius: 4px; }
 .essay .es-notes li.flash { animation: paraflash 1.8s ease; }
-.essay .es-back { text-decoration: none; color: var(--pink-text); }
+.essay .es-back { text-decoration: none; color: var(--c-text); }
 @media (max-width: 560px) { .essay { font-size: 16px; } .essay p { text-align: start; } }
 .essay .heb-notes { font-family: "FrankRuhl", serif; font-size: 15.5px; }
+
+/* the Essay's colour (gold) and its home-page card beside שקלא וטריא */
+:root { --gold-text: #8a6a2c; }
+@media (prefers-color-scheme: dark) { :root { --gold-text: #e3c98f; } }
+.c-gold, [data-c="gold"] { --c: var(--gold); --c-soft: var(--gold-soft); --c-text: var(--gold-text); }
+.feat.half { grid-column: 1 / -1; }
+@media (min-width: 900px) { .feat.half { grid-column: span 3; } }
