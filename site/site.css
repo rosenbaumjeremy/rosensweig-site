@@ -180,3 +180,6 @@
 .sg-src > .sg-mas-h { margin: 0; padding: 7px 0; border-bottom: 0; font-size: 1rem; }
 .sg-src > .sg-mas-h .sg-mas-he { font-size: 19px; }
 .sg-src:not(.closed) > .sg-mas-h { border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+
+.sg-fold button { white-space: nowrap; }
+#sgBody:not(.searching) .sg-src-cat.closed > .sg-src { display: none; }

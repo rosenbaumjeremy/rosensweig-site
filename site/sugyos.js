@@ -247,7 +247,7 @@
         for (const s of m.sugyos) sec.appendChild(sugyaRow(s, D, m.he));
         body.appendChild(sec);
         const j = el("a", "sg-jumpa", m.he); j.href = "#sugyos";
-        j.addEventListener("click", (e) => { e.preventDefault(); sec.scrollIntoView({ behavior: "smooth", block: "start" }); });
+        j.addEventListener("click", (e) => { e.preventDefault(); sec.classList.remove("closed"); sec.scrollIntoView({ behavior: "smooth", block: "start" }); });
         jump.appendChild(j);
       }
     } else if (mode === "s") {
@@ -289,12 +289,22 @@
         }
         body.appendChild(sec);
         const j = el("a", "sg-jumpa" + (g.letter ? " sg-jump-letter" : ""), g.he); j.href = "#sugyos/c";
-        j.addEventListener("click", (e) => { e.preventDefault(); sec.scrollIntoView({ behavior: "smooth", block: "start" }); });
+        j.addEventListener("click", (e) => { e.preventDefault(); sec.classList.remove("closed"); sec.scrollIntoView({ behavior: "smooth", block: "start" }); });
         jump.appendChild(j);
       }
     }
+    // every index opens with everything closed
+    fold(true);
     drawn = true;
     filter();
+  }
+
+  const FOLDABLE = "#sgBody .sg-mas, #sgBody .sg-src-cat, #sgBody .sg-src-group";
+  function fold(close) {
+    document.querySelectorAll(FOLDABLE).forEach((x) => {
+      if (x.classList.contains("sg-src-group") && !x.querySelector(".sg-src-book")) return;   // a work with one book
+      x.classList.toggle("closed", close);
+    });
   }
 
   function filter() {
@@ -372,6 +382,8 @@
   window.__showSugyos = show;
 
   $("sgFilter").addEventListener("input", filter);
+  $("sgOpenAll").addEventListener("click", () => fold(false));
+  $("sgCloseAll").addEventListener("click", () => fold(true));
   // every section (מסכת, letter, work) and every book opens and closes from its heading
   $("sgBody").addEventListener("click", (e) => {
     const h = e.target.closest(".sg-mas-h, .sg-src-book, .sg-src-cat-h");
