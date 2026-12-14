@@ -161,3 +161,11 @@
 .essay-send .btn { margin-inline-start: auto; }
 .sg-src-book { font-weight: 700; font-size: 15px; margin: 14px 0 4px; color: var(--accent); border-bottom: 1px solid var(--line); padding-bottom: 2px; }
 .sg-side-sub { flex-wrap: wrap; }
+
+/* collapsible index sections and books */
+#sgBody .sg-mas-h, #sgBody .sg-src-book { cursor: pointer; user-select: none; }
+#sgBody .sg-mas-h::before, #sgBody .sg-src-book::before { content: "▾"; display: inline-block; width: 1.1em; font-size: .8em; color: var(--muted); transition: transform .15s; }
+#sgBody .closed > .sg-mas-h::before, #sgBody .closed > .sg-src-book::before { transform: rotate(90deg); }
+#sgBody:not(.searching) .sg-mas.closed > :not(.sg-mas-h) { display: none; }
+#sgBody:not(.searching) .sg-src-group.closed > .sg-row { display: none; }
+.sg-src-book .sg-count { font-weight: 400; }

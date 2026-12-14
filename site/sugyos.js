@@ -139,6 +139,28 @@
     const bk = book.join(" ").replace(/ואבידה/g, "ואבדה").replace(/זכייה/g, "זכיה").replace(/ כותרת$/, "");
     return { work, book: bk, loc: w.slice(i).join(" "), full: t };
   }
+  // one way to write each kind of reference: a daf as לא. / לא: (עמוד א / ב), a chapter and
+  // halacha / siman and se'if as ד:א, numbers without gershayim; a ד״ה stays after it
+  const bare = (w) => w.replace(/[״׳"']/g, "");
+  function normLoc(loc) {
+    let t = String(loc || "").trim();
+    if (!t) return "";
+    let dh = "";
+    const at = t.search(/ ?ד״ה /);
+    if (at >= 0) { dh = " " + t.slice(at).trim(); t = t.slice(0, at).trim(); }
+    t = t.replace(/^דף /, "").replace(/([.:])[-–] ?ע״([אב])/, "$1-ע״$2").replace(/^([א-ת״׳"']+)\.-ע״ב/, "$1.-$1:").replace(/\b(עמוד|ע׳) ?([אב])׳?/g, "ע״$2");
+    let m;
+    // daf: "ל״א ע״א", "כ. ע״א", "עג ע״ב", "ל״א."
+    if ((m = t.match(/^([א-ת״׳"']+)[.:]? ?ע״([אב])(.*)$/))) return bare(m[1]) + (m[2] === "א" ? "." : ":") + m[3] + dh;
+    if ((m = t.match(/^([א-ת״׳"']+)([.:])(.*)$/)) && !/^[א-ת״׳]+:[א-ת]/.test(t)) return bare(m[1]) + m[2] + m[3] + dh;
+    // פרק X סימן/הלכה/משנה Y, פ״X ה״Y, X ס״ק Y, סימן X ס״ק Y
+    if ((m = t.match(/^(?:פרק |פ״)([א-ת״׳"']+),? ?(?:סימן |סי׳ |הלכה |משנה |ה״|מ״|ס״)([א-ת״׳"']+)(.*)$/))) return bare(m[1]) + ":" + bare(m[2]) + m[3] + dh;
+    if ((m = t.match(/^(?:סימן |סי׳ )?([א-ת״׳"']+),? ?(?:ס״ק|סק״|סעיף|סע׳) ?([א-ת״׳"']+)(.*)$/))) return bare(m[1]) + ":" + bare(m[2]) + m[3] + dh;
+    if ((m = t.match(/^(?:פרק |פ״|סימן |סי׳ )([א-ת״׳"']+)(.*)$/))) return bare(m[1]) + m[2] + dh;
+    // X:Y with gershayim inside: "כ״ב:כ״ט"
+    if ((m = t.match(/^([א-ת״׳"']+):([א-ת״׳"']+)(.*)$/))) return bare(m[1]) + ":" + bare(m[2]) + m[3] + dh;
+    return t + dh;
+  }
   let srcData = null;
   const loadSources = () => (srcData = srcData || fetch("data/library.json").then((r) => r.json()).then((lib) => {
     const works = new Map();
@@ -151,8 +173,9 @@
         if (!works.has(p.work)) works.set(p.work, { he: p.work, n: 0, books: new Map() });
         const W = works.get(p.work); W.n++;
         if (!W.books.has(p.book)) W.books.set(p.book, new Map());
-        const refs = W.books.get(p.book), key = p.loc || "—";
-        if (!refs.has(key)) refs.set(key, { loc: p.loc, full: p.full, ids: new Set() });
+        const loc = normLoc(p.loc);
+        const refs = W.books.get(p.book), key = loc || "—";
+        if (!refs.has(key)) refs.set(key, { loc, full: p.full, ids: new Set() });
         refs.get(key).ids.add(it.id);
       }
     }
@@ -167,13 +190,13 @@
   async function drawSources(body, jump, D, info) {
     const works = await loadSources();
     for (const [wi, W] of works.entries()) {
-      const sec = el("section", "sg-mas sg-src"); sec.id = "sg-s" + wi;
+      const sec = el("section", "sg-mas sg-src closed"); sec.id = "sg-s" + wi;
       const h = el("h3", "sg-mas-h"); h.append(el("span", "sg-mas-he", W.he), el("span", "sg-mas-en", W.n + " ציטוטים"));
       sec.appendChild(h);
       const books = [...W.books].sort((a, b) => a[0].localeCompare(b[0], "he"));
       for (const [book, refs] of books) {
-        const grp = el("div", "sg-src-group");
-        if (book) grp.appendChild(el("div", "sg-src-book", book));
+        const grp = el("div", "sg-src-group" + (book ? " closed" : ""));
+        if (book) { const bh = el("div", "sg-src-book"); bh.append(book + " ", el("span", "sg-count", String(refs.size))); grp.appendChild(bh); }
         sec.appendChild(grp);
         for (const r of [...refs.values()].sort((a, b) => locKey(a.loc) - locKey(b.loc) || a.loc.localeCompare(b.loc, "he"))) {
           const row = el("div", "sg-row sg-concept");
@@ -195,7 +218,7 @@
       body.appendChild(sec);
       if (W.n >= 15 || wi < 12) {
         const j = el("a", "sg-jumpa", W.he); j.href = "#sugyos/s";
-        j.addEventListener("click", (e) => { e.preventDefault(); sec.scrollIntoView({ behavior: "smooth", block: "start" }); });
+        j.addEventListener("click", (e) => { e.preventDefault(); sec.classList.remove("closed"); sec.scrollIntoView({ behavior: "smooth", block: "start" }); });
         jump.appendChild(j);
       }
     }
@@ -282,6 +305,8 @@
       }
     });
     document.querySelectorAll("#sgBody .sg-src-group").forEach((g) => { g.hidden = !g.querySelector(".sg-row:not([hidden])"); });
+    // while searching, everything that matches is open; clearing the search closes it again
+    $("sgBody").classList.toggle("searching", !!words.length);
     document.querySelectorAll("#sgBody .sg-mas").forEach((sec) => { sec.hidden = !sec.querySelector(".sg-row:not([hidden])"); });
     $("sgEmpty").hidden = shown > 0;
   }
@@ -335,6 +360,13 @@
   window.__showSugyos = show;
 
   $("sgFilter").addEventListener("input", filter);
+  // every section (מסכת, letter, work) and every book opens and closes from its heading
+  $("sgBody").addEventListener("click", (e) => {
+    const h = e.target.closest(".sg-mas-h, .sg-src-book");
+    if (!h || e.target.closest("a")) return;
+    const box = h.classList.contains("sg-src-book") ? h.parentElement : h.closest(".sg-mas");
+    box.classList.toggle("closed");
+  });
   document.querySelectorAll("#sgGroup button").forEach((b) => b.addEventListener("click", () => {
     if (cGroup === b.dataset.g) return;
     cGroup = b.dataset.g;
