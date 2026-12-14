@@ -10,6 +10,7 @@
 // Everything else the pages ask for at /api/... is answered in the browser (site/shim.js).
 
 import { LIVE, liveData, placeNew } from "./live.js";
+import { runEssays, essayFromDb, essayStatus } from "./essays.js";
 
 const GEMINI = "https://generativelanguage.googleapis.com/v1beta/models/";
 const MODELS = { lite: "gemini-flash-lite-latest", flash: "gemini-flash-latest" };
@@ -53,6 +54,14 @@ export default {
         console.log("live data failed, serving the copy:", (err && err.message) || err);
       }
     }
+    if (url.pathname === "/data/essays/status.json" && env.DB) return essayStatus(env);
+    // an essay with no file in site/data/essays/: the one Gemini wrote (src/essays.js)
+    const essay = request.method === "GET" && url.pathname.match(/^\/data\/essays\/([0-9a-f-]{36})\.md$/);
+    if (essay) {
+      const file = await env.ASSETS.fetch(request);
+      if (file.ok && !/text\/html/i.test(file.headers.get("content-type") || "")) return file;
+      return (await essayFromDb(env, essay[1])) || new Response("Not found", { status: 404 });
+    }
     return env.ASSETS.fetch(request);
   },
 
@@ -60,6 +69,9 @@ export default {
   async scheduled(event, env, ctx) {
     const origin = env.SITE_URL || "https://rosensweig-site.dailylearning.workers.dev/";
     ctx.waitUntil(placeNew(env, origin, generate).then((r) => { if (r.length) console.log("placed:", JSON.stringify(r)); }));
+    // and the Essay tab: send the shiurim without an essay to Gemini as a batch, save what comes back (src/essays.js)
+    if (env.ESSAYS !== "0") ctx.waitUntil(runEssays(env, origin).then((r) => console.log("essays:", JSON.stringify(r)))
+      .catch((err) => console.log("essays failed:", (err && err.message) || err)));
   },
 };
 

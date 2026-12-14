@@ -94,3 +94,18 @@ shiurim always listed and the words to look for; the page also lists every shiur
 library whose summary is about it, so new shiurim appear there without a rebuild.
 Writing new shiurim in by hand is optional: they are placed automatically (see "Live shiurim"),
 and what is written by hand overrides that.
+
+## Essays (the Essay tab)
+Each shiur can have an Essay tab: the shiur written up as a journal article in Rabbi
+Rosensweig's voice, written by AI and labelled so on the page (`site/essay.js`).
+- `site/data/essays/<id>.md` – essays written by hand (Claude): the Shabbos shiurim. A file here
+  always wins.
+- Everything else is written by Gemini in **batch mode** (half price), by the cron
+  (`src/essays.js`): every 10 minutes it saves the essays of any finished batch in the table
+  `rosensweig_essays`, and when no batch is waiting it sends one with every shiur that has
+  תלמיד מובהק notes and no essay yet (new shiurim included). The instructions are the user's
+  request word for word plus the rules the hand-written essays followed, with Shabbos 1 as the
+  model. Each essay is checked (title, sections, a note for every footnote); one that fails is
+  sent again, up to 3 times.
+- Progress: `/data/essays/status.json`. To stop sending, set `ESSAYS` to `"0"` in
+  `wrangler.jsonc`. To have one rewritten, delete its row (see the top of `src/essays.js`).

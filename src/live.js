@@ -14,11 +14,11 @@
 
 export const LIVE = /^\/data\/(masechtos\.json|folders\.json|library\.json|sugyos\.json|ask-notes\.json|s\/([0-9a-f-]{36})\.json)$/;
 
-const SUBTREE =
+export const SUBTREE =
   "WITH RECURSIVE tree(id) AS (SELECT id FROM folders WHERE id = ?1 AND owner = ?2 " +
   "UNION SELECT f.id FROM folders f JOIN tree t ON f.parent_id = t.id WHERE f.owner = ?2) ";
 
-function owner(env) {
+export function owner(env) {
   return String(env.LIBRARY_OWNER || env.ALLOWED_EMAIL || "").toLowerCase().split(/[\s,;]+/).filter(Boolean)[0] || "";
 }
 

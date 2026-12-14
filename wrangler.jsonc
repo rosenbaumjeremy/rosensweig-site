@@ -29,7 +29,9 @@
     "ACCESS_AUD": "c68b5808d2d3a5451b3c2c6c5a86c00682d1db77ec840cb22065531b275662ba",
     "ALLOWED_EMAIL": "rosenbaum.jeremy@gmail.com",
     // "1" would let anyone ask, on your Gemini key
-    "ASK_PUBLIC": ""
+    "ASK_PUBLIC": "",
+    // Essays (src/essays.js): Gemini writes them in batch mode (half price); "0" stops sending
+    "ESSAYS": "1"
   }
   // Secrets (npx wrangler secret put NAME), never in this file:
   //   GEMINI_API_KEY  - for שקלא וטריא (the same key as the transcriber's is fine)
