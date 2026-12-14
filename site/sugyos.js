@@ -101,43 +101,45 @@
   // ------------------------------------------------------------ מפתח מקורות
   // Every source in the shiurim's מראה מקומות, grouped by work (רמב״ם, תוספות, גמרא…), then by
   // book (מסכת, הלכות, חומש), then each reference with the shiurim that cite it.
-  const MULTI = ["השגות הראב״ד", "תוספות הרא״ש", "תוספות רי״ד", "שיטה מקובצת", "קצות החושן", "נתיבות המשפט", "אבני מלואים",
-    "פני יהושע", "מנחת חינוך", "ספר החינוך", "בית שמואל", "חלקת מחוקק", "בעל המאור", "בעל העיטור", "שולחן ערוך", "אור שמח",
-    "לחם משנה", "כסף משנה", "מגיד משנה", "העמק שאלה", "תרומת הדשן", "פסקי רי״ד", "שב שמעתתא", "ים של שלמה", "תלמוד ירושלמי", "תלמוד בבלי", "פירוש המשניות"];
-  const TWO = new Set(["ספר", "שו״ת", "חידושי", "תשובות", "תשובת", "הגהות", "בעל", "בית", "פני", "אבני", "קצות", "מנחת", "אור", "העמק", "נתיבות", "לחם", "כסף", "מגיד", "תרומת", "שיטה", "פירוש", "רבינו", "רבנו"]);
-  const SAME = { "תלמוד בבלי": "גמרא", "בבלי": "גמרא", "תלמוד ירושלמי": "ירושלמי", "שולחן ערוך": "שו״ע", "רש״בם": "רשב״ם",
-    "חידושי הרשב״א": "רשב״א", "חידושי הרמב״ן": "רמב״ן", "חידושי הריטב״א": "ריטב״א", "חידושי הר״ן": "ר״ן", "חידושי הרא״ה": "רא״ה",
-    "אבני מילואים": "אבני מלואים", "חידושי הגר״ח": "חידושי רבנו חיים", "חידושי רבינו חיים": "חידושי רבנו חיים", "ראב״ד": "השגות הראב״ד" };
+  const C = window.__srcCatalog;
   const GEM = { א: 1, ב: 2, ג: 3, ד: 4, ה: 5, ו: 6, ז: 7, ח: 8, ט: 9, י: 10, כ: 20, ך: 20, ל: 30, מ: 40, ם: 40, נ: 50, ן: 50, ס: 60, ע: 70, פ: 80, ף: 80, צ: 90, ץ: 90, ק: 100, ר: 200, ש: 300, ת: 400 };
   const isNum = (w) => {
     const t = w.replace(/[״׳"'.:,]/g, "");
     if (/^\d+$/.test(t)) return true;
-    if (!t || t.length > 4 || /[^א-ת]/.test(t) || /^(קמא|בתרא|ציצית|עדות|טוב|פסח|חטא|נגע)$/.test(t)) return false;   // בבא קמא is a name
+    if (w.includes("-")) return w.split("-").every((x) => !x || isNum(x));   // ק״י-קי״א
+    if (!t || t.length > 4 || /[^א-ת]/.test(t) || /^(קמא|בתרא|ציצית|עדות|טוב|פסח|חטא|נגע|בא|נח|שרה|חיי|יבום)$/.test(t)) return false;   // words, not numbers
     if (/[״׳"']/.test(w)) return true;                     // ל״א, ט׳
     const v = [...t].map((c) => GEM[c]);
     // a number's letters go down (קכ״ג), only ת repeats (תת): בבא, רות, שבת are words
-    return v.every((x, i) => i === 0 || x < v[i - 1] || (x === 400 && v[i - 1] === 400)) && t.length <= 3;
+    return v.every((x, i) => i === 0 || x < v[i - 1] || (x === 400 && v[i - 1] === 400));
   };
-  const isLoc = (w) => /[.:]$|:/.test(w) || /^(ע״[אב]|פרק|פ״|סימן|סי׳|ס״ק|סק״|ד״ה|דף|אות|עמוד|שם|הלכה|משנה)$/.test(w) || isNum(w);
+  const isLoc = (w) => /[.:]$|:/.test(w) || /^(ע״[אב]|פרק|פ״|סימן|סי׳|ס״ק|סק״|ד״ה|דף|אות|עמוד|שם|הלכה|משנה|פרשה|שער|מצוה|מצות|מצוות|חלק|ח״[אבג]|שורש|נתיב|כלל|רמז|שאילתא|שמעתא|סעיף|הקדמה|קונטרס|בית)$/.test(w) || isNum(w);
   function parseCited(raw) {
-    let t = String(raw || "").replace(/(?<=[א-ת])"(?=[א-ת])/g, "״").replace(/(?<=[א-ת])'(?=\s|$)/g, "׳").replace(/\s+/g, " ").trim();
-    let work = MULTI.find((m) => t === m || t.startsWith(m + " "));
-    let rest;
-    if (work) rest = t.slice(work.length).trim();
-    else {
-      const w = t.split(" ");
-      let n = 1;
-      if (TWO.has(w[0]) && w[1]) n = (w[1] === "רבנו" || w[1] === "רבינו" || w[1] === "הגר״ח") && w[2] ? 3 : 2;
-      work = w.slice(0, n).join(" "); rest = w.slice(n).join(" ");
+    const full = String(raw || "").replace(/\s+/g, " ").trim();
+    const t = C.N(full).replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+    const al = C.ALIASES.find((x) => t === x.txt || t.startsWith(x.txt + " "));
+    let work, cat, rest, lead = "";
+    if (al) { work = al.name; cat = al.cat; rest = t.slice(al.txt.length).trim(); lead = al.book; }
+    else if (C.TANACH.some((b) => t.startsWith(b.split(" ")[0] + " "))) { work = "תנ״ך"; cat = 0; rest = t; }
+    else {   // not in the catalog yet: its name is the words before the first place
+      const w = t.split(" "); let n = 0;
+      while (n < w.length && n < 4 && !isLoc(w[n])) n++;
+      work = w.slice(0, Math.max(1, n)).join(" "); cat = C.CATS.length - 1; rest = w.slice(Math.max(1, n)).join(" ");
     }
-    work = SAME[work] || work;
+    rest = rest.replace(/(^|\s)(מדפי|בדפי|דפי) הרי״ף(?=\s|$)/g, " ").replace(/\s*עם (פירוש|ביאור) .*$/, "").replace(/ -( |$)/g, " ")
+      .replace(/^(על הרי״ף|על הרמב״ם|על רמב״ם|על מסכת|על התורה|לתורה|שולחן ערוך|שו״ע|מסכת|על)(\s|$)/, "").replace(/\s+/g, " ").trim();
     const w = rest ? rest.split(" ") : [];
+    if (w.length && C.SECTIONS[w[0]]) w.splice(0, 1, ...C.SECTIONS[w[0]].split(" "));
     const book = [];
     let i = 0;
     if (w[0] === "הל׳" || w[0] === "הלכות") { book.push("הל׳"); i = 1; }
     for (; i < w.length && !isLoc(w[i]); i++) book.push(w[i]);
-    const bk = book.join(" ").replace(/ואבידה/g, "ואבדה").replace(/זכייה/g, "זכיה").replace(/ כותרת$/, "");
-    return { work, book: bk, loc: w.slice(i).join(" "), full: t };
+    if (C.TWO_PART.has(book.join(" ")) && /^[אב]׳?$/.test(w[i] || "")) { book.push(w[i].replace("׳", "")); i++; }
+    let bk = book.join(" ").replace(/ואבידה/g, "ואבדה").replace(/זכייה/g, "זכיה").replace(/ כותרת$/, "").replace(/[\s·-]+$/, "").trim();
+    // the רמב״ם's הלכות by their full names
+    bk = bk.replace(/^הל׳ יום טוב$/, "הל׳ שביתת יום טוב").replace(/^הל׳ יבום$/, "הל׳ יבום וחליצה").replace(/^הל׳ לולב$/, "הל׳ שופר וסוכה ולולב");
+    if (lead) bk = bk ? lead + " · " + bk : lead;
+    return { work, cat, book: bk, loc: w.slice(i).join(" "), full };
   }
   // one way to write each kind of reference: a daf as לא. / לא: (עמוד א / ב), a chapter and
   // halacha / siman and se'if as ד:א, numbers without gershayim; a ד״ה stays after it
@@ -170,7 +172,7 @@
       for (const s of src || []) {
         if (!s || !s.cited) continue;
         const p = parseCited(s.cited);
-        if (!works.has(p.work)) works.set(p.work, { he: p.work, n: 0, books: new Map() });
+        if (!works.has(p.work)) works.set(p.work, { he: p.work, cat: p.cat, order: C.order(p.work), n: 0, books: new Map() });
         const W = works.get(p.work); W.n++;
         if (!W.books.has(p.book)) W.books.set(p.book, new Map());
         const loc = normLoc(p.loc);
@@ -179,7 +181,8 @@
         refs.get(key).ids.add(it.id);
       }
     }
-    return [...works.values()].sort((a, b) => b.n - a.n || a.he.localeCompare(b.he, "he"));
+    // in the traditional order: by category, then the catalog's order (roughly by period)
+    return [...works.values()].sort((a, b) => a.cat - b.cat || (a.order < 0 ? 1e4 : a.order) - (b.order < 0 ? 1e4 : b.order) || a.he.localeCompare(b.he, "he"));
   }));
   const locKey = (loc) => { // ב. < ב: < ג. … : by the first number in the reference, then by עמוד
     const w = String(loc || "").split(" ")[0] || "";
@@ -189,13 +192,26 @@
   };
   async function drawSources(body, jump, D, info) {
     const works = await loadSources();
+    let catBox = null, catNo = -1;
     for (const [wi, W] of works.entries()) {
+      if (W.cat !== catNo) {
+        catNo = W.cat;
+        catBox = el("div", "sg-src-cat"); catBox.id = "sg-k" + catNo;
+        const ch = el("h3", "sg-src-cat-h", C.CATS[catNo]);
+        catBox.appendChild(ch);
+        body.appendChild(catBox);
+        const j = el("a", "sg-jumpa", C.CATS[catNo]); j.href = "#sugyos/s";
+        const box = catBox;
+        j.addEventListener("click", (e) => { e.preventDefault(); box.classList.remove("closed"); box.scrollIntoView({ behavior: "smooth", block: "start" }); });
+        jump.appendChild(j);
+      }
       const sec = el("section", "sg-mas sg-src closed"); sec.id = "sg-s" + wi;
       const h = el("h3", "sg-mas-h"); h.append(el("span", "sg-mas-he", W.he), el("span", "sg-mas-en", W.n + " ציטוטים"));
       sec.appendChild(h);
-      const books = [...W.books].sort((a, b) => a[0].localeCompare(b[0], "he"));
+      const books = [...W.books].sort((a, b) => C.compareBooks(a[0], b[0]));
+      const single = books.length === 1;
       for (const [book, refs] of books) {
-        const grp = el("div", "sg-src-group" + (book ? " closed" : ""));
+        const grp = el("div", "sg-src-group" + (book && !single ? " closed" : ""));
         if (book) { const bh = el("div", "sg-src-book"); bh.append(book + " ", el("span", "sg-count", String(refs.size))); grp.appendChild(bh); }
         sec.appendChild(grp);
         for (const r of [...refs.values()].sort((a, b) => locKey(a.loc) - locKey(b.loc) || a.loc.localeCompare(b.loc, "he"))) {
@@ -215,12 +231,7 @@
           grp.appendChild(row);
         }
       }
-      body.appendChild(sec);
-      if (W.n >= 15 || wi < 12) {
-        const j = el("a", "sg-jumpa", W.he); j.href = "#sugyos/s";
-        j.addEventListener("click", (e) => { e.preventDefault(); sec.classList.remove("closed"); sec.scrollIntoView({ behavior: "smooth", block: "start" }); });
-        jump.appendChild(j);
-      }
+      catBox.appendChild(sec);
     }
   }
 
@@ -305,6 +316,7 @@
       }
     });
     document.querySelectorAll("#sgBody .sg-src-group").forEach((g) => { g.hidden = !g.querySelector(".sg-row:not([hidden])"); });
+    document.querySelectorAll("#sgBody .sg-src-cat").forEach((c) => { c.hidden = !c.querySelector(".sg-row:not([hidden])"); });
     // while searching, everything that matches is open; clearing the search closes it again
     $("sgBody").classList.toggle("searching", !!words.length);
     document.querySelectorAll("#sgBody .sg-mas").forEach((sec) => { sec.hidden = !sec.querySelector(".sg-row:not([hidden])"); });
@@ -362,9 +374,9 @@
   $("sgFilter").addEventListener("input", filter);
   // every section (מסכת, letter, work) and every book opens and closes from its heading
   $("sgBody").addEventListener("click", (e) => {
-    const h = e.target.closest(".sg-mas-h, .sg-src-book");
+    const h = e.target.closest(".sg-mas-h, .sg-src-book, .sg-src-cat-h");
     if (!h || e.target.closest("a")) return;
-    const box = h.classList.contains("sg-src-book") ? h.parentElement : h.closest(".sg-mas");
+    const box = h.classList.contains("sg-mas-h") ? h.closest(".sg-mas") : h.parentElement;
     box.classList.toggle("closed");
   });
   document.querySelectorAll("#sgGroup button").forEach((b) => b.addEventListener("click", () => {
