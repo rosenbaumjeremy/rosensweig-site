@@ -82,7 +82,7 @@ async function saveResult(env, id, essay, error) {
   ).bind(id, essay, MODEL, error, now).run();
 }
 
-export async function runEssays(env, origin) {
+export async function runEssays(env, origin, only = null) {   // only: the shiur ids chosen in the Library
   const key = (env.GEMINI_API_KEY || "").trim();
   if (!env.DB || !env.LIBRARY_ROOT || !owner(env) || !key) return { skipped: true };
   for (const t of TABLES) await env.DB.prepare(t).run();
@@ -125,18 +125,22 @@ export async function runEssays(env, origin) {
     "AND talmid IS NOT NULL AND summary IS NOT NULL"
   ).bind(env.LIBRARY_ROOT, owner(env)).all();
   const { results: had } = await env.DB.prepare("SELECT id, essay, tries FROM rosensweig_essays").all();
-  const skip = new Set(had.filter((h) => h.essay || h.tries >= MAX_TRIES).map((h) => h.id));
+  // chosen by hand: sent even if it has an essay (it is written again) or failed before
+  const skip = only ? new Set() : new Set(had.filter((h) => h.essay || h.tries >= MAX_TRIES).map((h) => h.id));
+  const chosen = only ? new Set(only) : null;
   const { results: waiting } = await env.DB.prepare("SELECT ids FROM rosensweig_essay_batches WHERE state NOT IN ('succeeded','failed','cancelled','expired','saved')").all();
   for (const w of waiting) for (const id of JSON.parse(w.ids)) skip.add(id);   // already in a batch
   const files = await handWritten(env, origin);
   const series = (t) => String(t || "").replace(/\d+\s*$/, "").trim();
   const todo = [];
-  for (const r of list.filter((r) => !skip.has(r.id))
+  const limit = chosen ? 200 : PER_RUN;
+  for (const r of list.filter((r) => !skip.has(r.id) && (!chosen || chosen.has(r.id)))
     .sort((a, b) => series(a.title).localeCompare(series(b.title)) || numberOf(a.title) - numberOf(b.title))) {
     if (files.has(r.id)) continue;   // written by hand: never ask Gemini
-    if (todo.length >= PER_RUN) break;
+    if (todo.length >= limit) break;
     todo.push(r);
   }
+  if (chosen) out.skipped = only.length - todo.length;   // written by hand, already waiting, or no notes yet
   if (!todo.length) return out;
   const model = await (await env.ASSETS.fetch(new Request(new URL(MODEL_ESSAY, origin).href))).text();
   let batch = [], bytes = 0;

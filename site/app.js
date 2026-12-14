@@ -1913,6 +1913,24 @@ $("selExport").addEventListener("click", () => {
   });
 });
 
+// Write essays: send the selected shiurim to Gemini as a batch (src/essays.js)
+$("selEssays").addEventListener("click", async () => {
+  const ids = [...selected], b = $("selEssays");
+  if (!ids.length) return;
+  if (!(await areYouSure(`Write essays for ${ids.length} shiur${ids.length === 1 ? "" : "im"}?`,
+    "They go to Gemini as one batch (half price) and appear in each shiur's Essay tab, usually within a few hours. A shiur that already has an essay gets a new one; the hand-written ones are kept.",
+    "Send to Gemini"))) return;
+  b.disabled = true;
+  try {
+    const r = await fetch("/api/essays/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { location.href = "/signin?back=" + encodeURIComponent(location.hash || "#library"); return; }
+    if (!r.ok) throw new Error(j.detail || r.status);
+    toast(`Sent ${j.sent || 0} to Gemini` + (j.skipped ? ` · ${j.skipped} skipped (hand-written, already waiting, or no notes yet)` : ""));
+  } catch (e) { setError("Could not send: " + e.message); }
+  b.disabled = false;
+});
+
 // search: the library box, and the box in the top bar (which opens the library)
 function setSearch(q) {
   searchQ = q.trim();

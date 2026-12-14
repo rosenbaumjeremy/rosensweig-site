@@ -46,7 +46,9 @@ export default {
     if (url.pathname === "/api/essays/send" && request.method === "POST") {
       const auth = await checkAccess(request, env, url);
       if (!auth.ok || !auth.email) return json({ detail: "Sign in first.", signin: "/signin" }, 401);
-      try { return json(await runEssays(env, url.origin + "/")); }
+      let ids = null;
+      try { const b = await request.json(); if (Array.isArray(b.ids)) ids = b.ids.filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 200); } catch {}
+      try { return json(await runEssays(env, url.origin + "/", ids)); }
       catch (err) { return json({ detail: (err && err.message) || String(err) }, 500); }
     }
     if (url.pathname.startsWith("/api/")) return json({ detail: "Not found" }, 404);
