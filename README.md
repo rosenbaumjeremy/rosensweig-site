@@ -99,10 +99,10 @@ and what is written by hand overrides that.
 Each shiur can have an Essay tab: the shiur written up as a journal article in Rabbi
 Rosensweig's voice, written by AI and labelled so on the page (`site/essay.js`).
 - `site/data/essays/<id>.md` – essays written by hand (Claude): the Shabbos shiurim. A file here
-  always wins.
+  always wins; list its id in `site/data/essays/index.json` too, so Gemini skips that shiur.
 - Everything else is written by Gemini in **batch mode** (half price), by the cron
   (`src/essays.js`): every 10 minutes it saves the essays of any finished batch in the table
-  `rosensweig_essays`, and when no batch is waiting it sends one with every shiur that has
+  `rosensweig_essays`, and each run sends a batch with the next 25 shiurim that has
   תלמיד מובהק notes and no essay yet (new shiurim included). The instructions are the user's
   request word for word plus the rules the hand-written essays followed, with Shabbos 1 as the
   model. Each essay is checked (title, sections, a note for every footnote); one that fails is

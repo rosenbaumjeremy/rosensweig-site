@@ -3,11 +3,10 @@
 // Every cron run (every 10 minutes):
 //   1. asks Gemini about the batches it sent that aren't finished; when one is, saves each
 //      essay (checked: a title, sections, a note for every footnote) in rosensweig_essays;
-//   2. when no batch is waiting, sends one (or a few, each under Gemini's 20 MB limit) with
-//      every shiur that has תלמיד מובהק notes and no essay yet — in shiur order, with the same
+//   2. sends a batch with the next PER_RUN shiurim (not already in a waiting batch) that have תלמיד מובהק notes and no essay yet — in shiur order, with the same
 //      instructions the essays in site/data/essays/ were written with, and Shabbos 1 as the model.
 // A shiur whose essay failed is sent again in the next batch, up to MAX_TRIES times.
-// An essay file in site/data/essays/ always wins: those shiurim are never sent to Gemini.
+// An essay file in site/data/essays/ (listed in its index.json) always wins: those shiurim are never sent to Gemini.
 // Batches use the paid key (GEMINI_API_KEY); the free tier has no batch mode.
 // To have one written again, delete its row:
 //   npx wrangler d1 execute shiur-transcriber --remote --command "DELETE FROM rosensweig_essays WHERE id = '<shiur id>'"
@@ -25,6 +24,7 @@ const API = "https://generativelanguage.googleapis.com/v1beta/";
 const MODEL_ESSAY = "/data/essays/9775132d-72c4-4e69-b74d-5a21b5b830c8.md"; // Shabbos 1
 const MAX_TRIES = 3;
 const MAX_BATCH_BYTES = 15_000_000;   // Gemini takes up to 20 MB of inline requests per batch
+const PER_RUN = 25;                   // shiurim sent per cron run (a few batches can wait at once)
 const TRANSCRIPT_CHARS = 60000;
 const FINAL = ["succeeded", "failed", "cancelled", "expired"];
 const batchState = (s) => String(s || "").replace(/^(JOB|BATCH)_STATE_/, "").toLowerCase();
@@ -43,17 +43,18 @@ export async function essayFromDb(env, id) {
 export async function essayStatus(env) {
   const head = { "content-type": "application/json", "cache-control": "no-store" };
   try {
-    const e = await env.DB.prepare("SELECT SUM(essay IS NOT NULL) AS written, SUM(model = 'file') AS files, " +
-      "SUM(essay IS NULL AND model != 'file') AS failed_so_far, MAX(written_at) AS last FROM rosensweig_essays").first();
+    const e = await env.DB.prepare("SELECT SUM(essay IS NOT NULL) AS written, " +
+      "SUM(essay IS NULL AND IFNULL(model, '') != 'file') AS failed_so_far, MAX(written_at) AS last FROM rosensweig_essays").first();
     const { results: b } = await env.DB.prepare("SELECT state, json_array_length(ids) AS shiurim, created_at, updated_at FROM rosensweig_essay_batches ORDER BY created_at").all();
     const { results: errs } = await env.DB.prepare("SELECT error, COUNT(*) AS n FROM rosensweig_essays WHERE essay IS NULL AND error IS NOT NULL GROUP BY error").all();
     return new Response(JSON.stringify({ essays: e, batches: b, errors: errs }, null, 1), { headers: head });
   } catch { return new Response(JSON.stringify({ essays: null, note: "nothing sent yet: the first cron run makes the tables" }), { headers: head }); }
 }
 
-const hasFile = async (env, origin, id) => {
-  const r = await env.ASSETS.fetch(new Request(new URL(`/data/essays/${id}.md`, origin).href));
-  return r.ok && !/text\/html/i.test(r.headers.get("content-type") || "");
+// the essays written by hand: site/data/essays/index.json (one request, not one per shiur)
+const handWritten = async (env, origin) => {
+  try { return new Set(await (await env.ASSETS.fetch(new Request(new URL("/data/essays/index.json", origin).href))).json()); }
+  catch { return new Set(); }
 };
 const numberOf = (title) => { const m = String(title).match(/(\d+)\s*$/) || String(title).match(/(\d+)(?!.*\d)/); return m ? Number(m[1]) : 0; };
 
@@ -117,7 +118,6 @@ export async function runEssays(env, origin) {
       if (!FINAL.includes(state)) out.waiting++;
     }
   }
-  if (out.waiting) return out;   // one round at a time
 
   // 2. send the shiurim that still need an essay
   const { results: list } = await env.DB.prepare(
@@ -126,15 +126,15 @@ export async function runEssays(env, origin) {
   ).bind(env.LIBRARY_ROOT, owner(env)).all();
   const { results: had } = await env.DB.prepare("SELECT id, essay, tries FROM rosensweig_essays").all();
   const skip = new Set(had.filter((h) => h.essay || h.tries >= MAX_TRIES).map((h) => h.id));
+  const { results: waiting } = await env.DB.prepare("SELECT ids FROM rosensweig_essay_batches WHERE state NOT IN ('succeeded','failed','cancelled','expired','saved')").all();
+  for (const w of waiting) for (const id of JSON.parse(w.ids)) skip.add(id);   // already in a batch
+  const files = await handWritten(env, origin);
   const series = (t) => String(t || "").replace(/\d+\s*$/, "").trim();
   const todo = [];
   for (const r of list.filter((r) => !skip.has(r.id))
     .sort((a, b) => series(a.title).localeCompare(series(b.title)) || numberOf(a.title) - numberOf(b.title))) {
-    if (await hasFile(env, origin, r.id)) {   // written by hand: never ask Gemini
-      await env.DB.prepare("INSERT OR REPLACE INTO rosensweig_essays (id, essay, model, tries, error, written_at) VALUES (?, NULL, 'file', ?, NULL, ?)")
-        .bind(r.id, MAX_TRIES, new Date().toISOString()).run();
-      continue;
-    }
+    if (files.has(r.id)) continue;   // written by hand: never ask Gemini
+    if (todo.length >= PER_RUN) break;
     todo.push(r);
   }
   if (!todo.length) return out;
