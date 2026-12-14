@@ -30,7 +30,8 @@
     "ALLOWED_EMAIL": "rosenbaum.jeremy@gmail.com",
     // "1" would let anyone ask, on your Gemini key
     "ASK_PUBLIC": "",
-    // Essays (src/essays.js): Gemini writes them in batch mode (half price); "0" stops sending
+    // Essays (src/essays.js): sent only by the buttons; the cron collects finished batches.
+    // "auto" = the cron also sends the next 25 every 10 minutes; "0" = the cron does nothing
     "ESSAYS": "1"
   }
   // Secrets (npx wrangler secret put NAME), never in this file:

@@ -1,9 +1,10 @@
 // The Essay tab, written by Gemini in batch mode (half price) — README.md → "Essays".
 //
-// Every cron run (every 10 minutes):
+// Nothing is sent to Gemini except by a button (home page: the next 25; Library: the selected
+// shiurim). Every cron run (every 10 minutes) only does step 1:
 //   1. asks Gemini about the batches it sent that aren't finished; when one is, saves each
 //      essay (checked: a title, sections, a note for every footnote) in rosensweig_essays;
-//   2. sends a batch with the next PER_RUN shiurim (not already in a waiting batch) that have תלמיד מובהק notes and no essay yet — in shiur order, with the same
+//   2. (buttons only) sends a batch with the next PER_RUN shiurim (not already in a waiting batch) that have תלמיד מובהק notes and no essay yet — in shiur order, with the same
 //      instructions the essays in site/data/essays/ were written with, and Shabbos 1 as the model.
 // A shiur whose essay failed is sent again in the next batch, up to MAX_TRIES times.
 // An essay file in site/data/essays/ (listed in its index.json) always wins: those shiurim are never sent to Gemini.
@@ -88,7 +89,8 @@ async function saveResult(env, id, essay, error) {
   ).bind(id, essay, MODEL, error, now).run();
 }
 
-export async function runEssays(env, origin, only = null) {   // only: the shiur ids chosen in the Library
+// only: the shiur ids chosen in the Library; sending: false = only collect finished batches (the cron)
+export async function runEssays(env, origin, only = null, sending = true) {
   // its own key, read nowhere else: שקלא וטריא and the sugya placement never use it
   const key = (env.GEMINI_BATCH_KEY || "").trim();
   if (!key) throw new Error("No GEMINI_BATCH_KEY yet: add your paid Gemini key under that name in Cloudflare (rosensweig-site → Settings → Variables and Secrets).");
@@ -127,7 +129,8 @@ export async function runEssays(env, origin, only = null) {   // only: the shiur
     }
   }
 
-  // 2. send the shiurim that still need an essay
+  if (!sending) return out;
+  // 2. send the shiurim that still need an essay (only when a button was pressed)
   const { results: list } = await env.DB.prepare(
     SUBTREE + "SELECT id, title FROM transcripts WHERE owner = ?2 AND folder_id IN (SELECT id FROM tree) " +
     "AND talmid IS NOT NULL AND summary IS NOT NULL"

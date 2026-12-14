@@ -79,7 +79,7 @@ export default {
     const origin = env.SITE_URL || "https://rosensweig-site.dailylearning.workers.dev/";
     ctx.waitUntil(placeNew(env, origin, generate).then((r) => { if (r.length) console.log("placed:", JSON.stringify(r)); }));
     // and the Essay tab: send the shiurim without an essay to Gemini as a batch, save what comes back (src/essays.js)
-    if (env.ESSAYS !== "0" && env.GEMINI_BATCH_KEY) ctx.waitUntil(runEssays(env, origin).then((r) => console.log("essays:", JSON.stringify(r)))
+    if (env.ESSAYS !== "0" && env.GEMINI_BATCH_KEY) ctx.waitUntil(runEssays(env, origin, null, env.ESSAYS === "auto").then((r) => console.log("essays:", JSON.stringify(r)))
       .catch((err) => console.log("essays failed:", (err && err.message) || err)));
   },
 };
