@@ -107,5 +107,7 @@ Rosensweig's voice, written by AI and labelled so on the page (`site/essay.js`).
   request word for word plus the rules the hand-written essays followed, with Shabbos 1 as the
   model. Each essay is checked (title, sections, a note for every footnote); one that fails is
   sent again, up to 3 times.
+- Key: the batches use `GEMINI_BATCH_KEY` (a paid Gemini project; set it in Cloudflare →
+  rosensweig-site → Settings → Variables and Secrets). Nothing else reads it.
 - Progress: `/data/essays/status.json`. To stop sending, set `ESSAYS` to `"0"` in
   `wrangler.jsonc`. To have one rewritten, delete its row (see the top of `src/essays.js`).

@@ -36,4 +36,5 @@
   // Secrets (npx wrangler secret put NAME), never in this file:
   //   GEMINI_API_KEY  - for שקלא וטריא (the same key as the transcriber's is fine)
   //   GEMINI_FREE_KEY - optional: a free-tier key, tried first
+  //   GEMINI_BATCH_KEY - only for the Essay batches (src/essays.js), a paid project; nothing else reads it
 }

@@ -7,7 +7,8 @@
 //      instructions the essays in site/data/essays/ were written with, and Shabbos 1 as the model.
 // A shiur whose essay failed is sent again in the next batch, up to MAX_TRIES times.
 // An essay file in site/data/essays/ (listed in its index.json) always wins: those shiurim are never sent to Gemini.
-// Batches use the paid key (GEMINI_API_KEY); the free tier has no batch mode.
+// Batches use their own key, GEMINI_BATCH_KEY (a paid project: the free tier has no batch mode).
+// Nothing else reads it: שקלא וטריא and the sugya placement keep GEMINI_API_KEY / GEMINI_FREE_KEY.
 // To have one written again, delete its row:
 //   npx wrangler d1 execute shiur-transcriber --remote --command "DELETE FROM rosensweig_essays WHERE id = '<shiur id>'"
 
@@ -88,8 +89,10 @@ async function saveResult(env, id, essay, error) {
 }
 
 export async function runEssays(env, origin, only = null) {   // only: the shiur ids chosen in the Library
-  const key = (env.GEMINI_API_KEY || "").trim();
-  if (!env.DB || !env.LIBRARY_ROOT || !owner(env) || !key) return { skipped: true };
+  // its own key, read nowhere else: שקלא וטריא and the sugya placement never use it
+  const key = (env.GEMINI_BATCH_KEY || "").trim();
+  if (!key) throw new Error("No GEMINI_BATCH_KEY yet: add your paid Gemini key under that name in Cloudflare (rosensweig-site → Settings → Variables and Secrets).");
+  if (!env.DB || !env.LIBRARY_ROOT || !owner(env)) return { skipped: true };
   for (const t of TABLES) await env.DB.prepare(t).run();
   const hdr = { "x-goog-api-key": key };
   const out = { saved: 0, failed: 0, sent: 0, waiting: 0 };
