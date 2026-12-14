@@ -62,7 +62,12 @@ async function gem(r) {
   const text = await r.text();
   let data = null;
   try { data = JSON.parse(text); } catch {}
-  if (!r.ok) throw new Error(`Gemini ${r.status}: ${((data && data.error && data.error.message) || text).slice(0, 300)}`);
+  if (!r.ok) {
+    // Gemini's reasons, when it gives them (billing, region, model), not just "Precondition check failed"
+    const e = (data && data.error) || {};
+    const why = (e.details || []).flatMap((d) => [d.reason, d.description, ...(d.violations || []).map((v) => v.description || v.type), ...(d.links || []).map((l) => l.description)]).filter(Boolean);
+    throw new Error(`Gemini ${r.status} ${e.status || ""}: ${(e.message || text).slice(0, 300)}${why.length ? " (" + [...new Set(why)].join("; ").slice(0, 300) + ")" : ""}`);
+  }
   return data || {};
 }
 function inlinedResponses(j) {
