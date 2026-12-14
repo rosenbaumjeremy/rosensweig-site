@@ -227,11 +227,15 @@ VOICE AND FORM
 - Hebrew terms, names of ראשונים/אחרונים and quotations in Hebrew script (no transliteration).
 - A title line "# " (often a Hebrew phrase from the sugya + an English subtitle after a colon), then an italic subtitle line "*...*", a short introduction, Roman-numeral sections "## I. ...", and a closing section drawing the threads together. Quoted גמרא/ראשונים lines may stand as "> " block quotes (Hebrew, short).
 - Footnotes "[^n]" in the text, with "[^n]: source" lines at the end, the references in Hebrew (e.g. "[^3]: רמב״ן דברים ה:טו."). Use ״ and ׳ in Hebrew abbreviations. Every [^n] must have its note.
+- Restraint. His written style is measured, not effusive. Do not use superlatives or praise words for the sources or the ideas ("profound", "brilliant", "exquisite", "remarkable", "powerful", "astonishing", "triumph", "ultimate"); let the analysis carry the weight. Use "striking", "noteworthy" or "instructive" at most once or twice in the whole essay. No modern rhetorical glosses that the shiur did not make.
 - Length: about 1,800–2,600 words. Prose, not bullet points. No timestamps, no emojis. Do not write "the shiur", "the speaker", or about students or audience questions as such: a student's question becomes "One might ask…". Do not mention notes, a recording, a transcript or AI.
 
 ACCURACY (most important)
 - Everything in the essay must come from this shiur's material below: the תלמיד מובהק notes (your main source, step by step), the summary (structure and conclusions), the מראה מקומות and the transcript (to check a point).
 - Do not add sources, positions, proofs or chiddushim that are not there, and do not cite a source that the shiur did not cite. If a point is unclear, check the transcript or leave it out. Keep every מחלוקת and distinction as the shiur presents it.
+- Do not declare a winner the shiur did not declare. Where the shiur leaves two approaches standing, the conclusion leaves them standing (it may say what each one reveals). Where the shiur does decide, say so as it does.
+- Footnotes: cite a source with the precise location (daf, perek/halacha, siman, ד״ה) only as the shiur's material gives it (the מראה מקומות list, the notes or the transcript). If the material names a source without its location, cite it by name only (e.g. "[^7]: רמב״ם, הל׳ גירושין.") and never fill in a location from memory.
+- Include every step of the shiur's argument that the notes record, especially the sources a ראשון or אחרון cites in turn (e.g. the אבני מלואים citing the חלקת מחוקק). Check the notes section by section before finishing.
 - You may organize, connect and phrase the material as an essay, and draw explicit links the shiur itself draws (including to earlier shiurim or masechtos it mentions).
 
 OUTPUT: the essay only, in Markdown, starting with the "# " title line and ending with the footnote lines. Nothing before or after it.
