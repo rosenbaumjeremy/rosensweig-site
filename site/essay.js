@@ -2,7 +2,52 @@
 // The files are plain markdown: "# " title, "*...*" subtitle line, "## " section heads,
 // "> " quoted sources, footnote marks "[^n]" with their notes "[^n]: ..." at the end.
 // A shiur with no file simply has no Essay tab.
-import { appendMixed } from "./text.js";
+// Hebrew inside English sentences. Each Hebrew run is its own right-to-left span, and the
+// punctuation of the English sentence stays outside it: "יצאת: חלב ודם" is two runs and a
+// colon, not one run (which the browser would turn around), and "יום טוב. שבת" is two runs
+// and a period. A quotation (״…״, "…", '…') is one run with its marks. A daf mark (סט:, לז.)
+// stays with its daf when English goes on after it ("on סט:, whether", "סט. concludes").
+const L = "\u05D0-\u05EA";
+const HEB = `[\u0591-\u05F2](?:[\u0591-\u05F2]|[״׳"'](?=[${L}]))*׳?`;
+const WORD = new RegExp(HEB, "g");
+const QUOTE = new RegExp(`(^|[^${L}\\w])([״"“'])((?:[^״"”'\n]|(?<=[${L}])[״"'](?=[${L}]))*?[\u0591-\u05F2׳])([״"”'])(?![${L}])`, "g");
+function hebRuns(text) {
+  const runs = [];
+  for (const m of text.matchAll(QUOTE)) {
+    if (/[A-Za-z]/.test(m[3]) || !/[\u05D0-\u05EA]/.test(m[3])) continue;
+    const a = m.index + m[1].length;
+    runs.push([a, a + m[2].length + m[3].length + m[4].length]);
+  }
+  const inQuote = (i) => runs.some(([a, b]) => i >= a && i < b);
+  for (const m of text.matchAll(WORD)) {
+    const a = m.index, b = a + m[0].length;
+    if (inQuote(a)) continue;
+    const last = runs.length && runs[runs.length - 1];
+    if (last && !last.q && last[1] <= a && /^[ \u00A0\-–־]+$/.test(text.slice(last[1], a))) last[1] = b;
+    else { const r = [a, b]; r.q = false; runs.push(r); }
+  }
+  runs.forEach((r) => { if (r.q === undefined) r.q = true; });
+  // a daf mark stays inside when the English sentence goes on after it
+  for (const r of runs) {
+    if (r.q) continue;
+    const c = text[r[1]], after = text.slice(r[1] + 1, r[1] + 3);
+    if ((c === "." || c === ":") && (/^[,;)\]]/.test(after) || /^ [a-z]/.test(after))) r[1] += 1;
+  }
+  return runs.sort((x, y) => x[0] - y[0]);
+}
+function appendMixed(parent, text) {
+  let at = 0;
+  for (const [a, b] of hebRuns(text)) {
+    if (a < at) continue;
+    if (a > at) parent.appendChild(document.createTextNode(text.slice(at, a)));
+    const sp = document.createElement("span");
+    sp.className = "heb"; sp.dir = "rtl"; sp.textContent = text.slice(a, b);
+    parent.appendChild(sp);
+    at = b;
+  }
+  if (at < text.length) parent.appendChild(document.createTextNode(text.slice(at)));
+}
+export { hebRuns };
 
 const cache = new Map();   // id -> Promise<string|null>
 
