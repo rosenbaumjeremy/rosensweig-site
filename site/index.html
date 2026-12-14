@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="site.css">
 <script src="shim.js"></script>
+<script src="essay-send.js" defer></script>
 </head>
 <body>
 
@@ -77,6 +78,11 @@
       <div class="feat c-orange"><svg class="ico" aria-hidden="true"><use href="#i-phones"/></svg><b>Audio</b><span>Listen and jump to any moment</span></div>
       <div class="feat c-gold wide half"><svg class="ico" aria-hidden="true"><use href="#i-essay"/></svg><b>Essay</b><span>The shiur written up as a journal article, with footnotes</span></div>
       <div class="feat c-pink wide half"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg><b lang="he">שקלא וטריא</b><span>Questions answered from the recording, with the times to hear it</span></div>
+    </div>
+
+    <div class="card essay-send" id="essaySend" hidden>
+      <b>Essays</b> <span class="muted small" id="essayState">Loading…</span>
+      <button class="btn small" id="essayGo">Send essays to Gemini (batch, half price)</button>
     </div>
 
     <div class="section-head"><h3 class="home-h"><span lang="he">מסכתות</span></h3><a href="#library">All shiurim →</a></div>

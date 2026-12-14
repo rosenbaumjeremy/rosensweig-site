@@ -42,6 +42,13 @@ export default {
         return json({ detail: "Could not reach Gemini: " + ((err && err.message) || err) }, 502);
       }
     }
+    // The "Send essays to Gemini" button (home page, signed-in only): one round of src/essays.js now
+    if (url.pathname === "/api/essays/send" && request.method === "POST") {
+      const auth = await checkAccess(request, env, url);
+      if (!auth.ok || !auth.email) return json({ detail: "Sign in first.", signin: "/signin" }, 401);
+      try { return json(await runEssays(env, url.origin + "/")); }
+      catch (err) { return json({ detail: (err && err.message) || String(err) }, 500); }
+    }
     if (url.pathname.startsWith("/api/")) return json({ detail: "Not found" }, 404);
     // The shiurim, live from the transcriber's database (see "Live shiurim" in README.md);
     // if that isn't set up or fails, the copies in site/data/ are served as before.
