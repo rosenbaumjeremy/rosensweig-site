@@ -41,6 +41,7 @@
       
       <a href="#home" data-nav="home">Home</a>
       <a href="#library" data-nav="library">Library</a>
+      <a href="#books" data-nav="books" lang="he" title="Ready-made notebooks, one per מסכת">ספרים</a>
       <a href="https://claude.ai/artifact/KEwZDRZLjC524CjX4FQTGb" target="_blank" rel="noopener" class="asklink" dir="rtl" lang="he" title="Ask Claude about all of Rabbi Rosensweig's shiurim">שאלו את Claude ↗</a>
     </nav>
     <form class="topsearch" id="topSearch" role="search">
@@ -368,6 +369,14 @@
     </div>
   </section>
 
+  <!-- ============================================================ ספרים (books.js) -->
+  <section id="view-books" class="view" dir="rtl" lang="he" hidden>
+    <h2 class="sg-title">ספרים</h2>
+    <p class="sg-lead">מחברות מוכנות להורדה ולהדפסה (PDF), ספר לכל מסכת.</p>
+    <nav class="bk-filter" id="bkFilter" aria-label="סינון לפי מסכת"></nav>
+    <div id="bkBody"></div>
+  </section>
+
   <!-- ============================================================ library -->
   <section id="view-library" class="view" hidden>
     <div class="lib">
@@ -547,6 +556,7 @@
 <script src="home.js"></script>
 <script src="sources-catalog.js"></script>
 <script src="sugyos.js"></script>
+<script type="module" src="books.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

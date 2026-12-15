@@ -10,7 +10,7 @@
 // Everything else the pages ask for at /api/... is answered in the browser (site/shim.js).
 
 import { LIVE, liveData, placeNew } from "./live.js";
-import { runEssays, essayFromDb, essayStatus } from "./essays.js";
+import { runEssays, essayFromDb, essayStatus, essayIds } from "./essays.js";
 
 const GEMINI = "https://generativelanguage.googleapis.com/v1beta/models/";
 const MODELS = { lite: "gemini-flash-lite-latest", flash: "gemini-flash-latest" };
@@ -64,6 +64,7 @@ export default {
       }
     }
     if (url.pathname === "/data/essays/status.json" && env.DB) return essayStatus(env);
+    if (url.pathname === "/data/essays/have.json" && env.DB) return essayIds(env, url.origin);
     // an essay with no file in site/data/essays/: the one Gemini wrote (src/essays.js)
     const essay = request.method === "GET" && url.pathname.match(/^\/data\/essays\/([0-9a-f-]{36})\.md$/);
     if (essay) {

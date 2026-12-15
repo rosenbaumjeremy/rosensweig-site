@@ -57,6 +57,15 @@ export async function essayStatus(env) {
   } catch { return new Response(JSON.stringify({ essays: null, note: "nothing sent yet: the first cron run makes the tables" }), { headers: head }); }
 }
 
+// /data/essays/have.json: the ids of the shiurim that have an essay (the ספרים tab, site/books.js)
+export async function essayIds(env, origin) {
+  try {
+    const { results } = await env.DB.prepare("SELECT id FROM rosensweig_essays WHERE essay IS NOT NULL").all();
+    const ids = [...new Set([...results.map((r) => r.id), ...(await handWritten(env, origin))])];
+    return new Response(JSON.stringify(ids), { headers: { "content-type": "application/json", "cache-control": "public, max-age=60" } });
+  } catch { return new Response("Not found", { status: 404 }); }
+}
+
 // the essays written by hand: site/data/essays/index.json (one request, not one per shiur)
 const handWritten = async (env, origin) => {
   try { return new Set(await (await env.ASSETS.fetch(new Request(new URL("/data/essays/index.json", origin).href))).json()); }

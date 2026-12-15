@@ -119,11 +119,12 @@ function appendMarked(parent, text, q) {
 
 function route() {
   let [view, arg, at] = (location.hash.slice(1) || "home").split("/");
-  if (view !== "s" && view !== "library" && view !== "sugyos") { view = "home"; arg = ""; }
+  if (view !== "s" && view !== "library" && view !== "sugyos" && view !== "books") { view = "home"; arg = ""; }
   document.querySelectorAll("[data-nav]").forEach((a) =>
     a.classList.toggle("on", a.dataset.nav === (view === "s" || view === "sugyos" ? "library" : view)));
-  for (const v of ["new", "shiur", "library", "batch", "home", "sugyos"]) $("view-" + v).hidden = true;
+  for (const v of ["new", "shiur", "library", "batch", "home", "sugyos", "books"]) $("view-" + v).hidden = true;
   if (view === "sugyos") { setError(""); syncAsk(false); window.__showSugyos(arg); return renderSgFolders(); }
+  if (view === "books") { setError(""); syncAsk(false); $("view-books").hidden = false; updateSelBar(); return window.__showBooks(arg); }
   if (view === "home") { setError(""); syncAsk(false); window.__showHome(); return renderHomeFolders(); }
   setError("");
   syncAsk(false);

@@ -9,7 +9,15 @@
       "he": "שבת",
       "en": "Shabbos",
       "seder": "מועד",
-      "match": "\\b(Shabbos|Shabbat|Shabbath)\\b"
+      "match": "\\b(Shabbos|Shabbat|Shabbath)\\b",
+      "booksSkip": "\\b5787\\b"
+    },
+    {
+      "key": "pesachim",
+      "he": "פסחים",
+      "en": "Pesachim",
+      "seder": "מועד",
+      "match": "\\b(Pesachim|Pesahim|Psachim)\\b"
     },
     {
       "key": "yevamos",
@@ -40,11 +48,39 @@
       "match": "\\b(Kiddushin|Kidushin|Qiddushin)\\b"
     },
     {
+      "key": "bavakamma",
+      "he": "בבא קמא",
+      "en": "Bava Kamma",
+      "seder": "נזיקין",
+      "match": "\\b(Bava|Baba)[\\s-]*(Kamma|Kama|Qamma)\\b"
+    },
+    {
       "key": "bavametzia",
       "he": "בבא מציעא",
       "en": "Bava Metzia",
       "seder": "נזיקין",
       "match": "\\b(Bava Metzia|Bava Metziah|Baba Metzia|Bava Metsia)\\b"
+    },
+    {
+      "key": "sanhedrin",
+      "he": "סנהדרין",
+      "en": "Sanhedrin",
+      "seder": "נזיקין",
+      "match": "\\bSanhedrin\\b"
+    },
+    {
+      "key": "shevuos",
+      "he": "שבועות",
+      "en": "Shevuos",
+      "seder": "נזיקין",
+      "match": "\\b(Shevuos|Shevuot|Shavuos|Shavuot|Shvuos|Shvuot|Shevuoth)\\b"
+    },
+    {
+      "key": "chullin",
+      "he": "חולין",
+      "en": "Chullin",
+      "seder": "קדשים",
+      "match": "\\b(Chullin|Chulin|Hullin)\\b"
     }
   ]
 }

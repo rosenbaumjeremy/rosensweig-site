@@ -139,7 +139,7 @@ export function buildSugyos(base, list, flist, conf, placed, root) {
   const keep = (ids) => ids.filter((id) => shiurim[id]);
   const masechtos = conf.masechtos.map((m) => {
     const b = (base.masechtos || []).find((x) => x.key === m.key);
-    return { key: m.key, he: m.he, en: m.en, sugyos: b ? b.sugyos.map((s) => ({ ...s, shiurim: keep(s.shiurim) })) : [] };
+    return { key: m.key, he: m.he, en: m.en, sugyos: b ? b.sugyos.map((s) => ({ ...s, shiurim: keep(s.shiurim) })).filter((s) => s.shiurim.length) : [] };
   });
   const used = new Set();
   for (const m of masechtos) for (const s of m.sugyos) s.shiurim.forEach((id) => used.add(id));
@@ -282,7 +282,7 @@ Decide:
 // (summary, visual summary cards, מראה מקומות; id like yev-12) and its תלמיד מובהק notes
 // (yev-12-t), as plain text, with where it is on the site (h: the shiur's page).
 
-const PREFIX = { kiddushin: "kid", yevamos: "yev", kesuvos: "ket", bavametzia: "bm", shabbos: "shab", gittin: "git" };
+const PREFIX = { kiddushin: "kid", yevamos: "yev", kesuvos: "ket", bavametzia: "bm", shabbos: "shab", gittin: "git", shevuos: "shev" };
 
 const plain = (md) => String(md || "").split("\n").map((l) => l.replace(/^#+\s*/, "")).join("\n").trim();
 
@@ -365,7 +365,7 @@ const SHAS = [
   ["bavabasra", "בבא בתרא", "Bava Basra", "נזיקין", "Bava Batra|Baba Basra|Baba Batra"],
   ["sanhedrin", "סנהדרין", "Sanhedrin", "נזיקין", ""],
   ["makkos", "מכות", "Makkos", "נזיקין", "Makkot|Makot|Makos"],
-  ["shevuos", "שבועות", "Shevuos", "נזיקין", "Shevuot|Shvuot|Shevuoth|Shvuos"],
+  ["shevuos", "שבועות", "Shevuos", "נזיקין", "Shevuot|Shvuot|Shevuoth|Shvuos|Shavuos|Shavuot"],
   ["avodahzarah", "עבודה זרה", "Avodah Zarah", "נזיקין", "Avoda Zara|Avodah Zara|Avoda Zarah"],
   ["horayos", "הוריות", "Horayos", "נזיקין", "Horayot|Horiyos|Horiyot"],
   ["zevachim", "זבחים", "Zevachim", "קדשים", "Zevahim|Zbachim"],

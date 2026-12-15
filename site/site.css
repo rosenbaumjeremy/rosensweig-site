@@ -184,3 +184,35 @@
 
 .sg-fold button { white-space: nowrap; }
 #sgBody:not(.searching) .sg-src-cat.closed > .sg-src { display: none; }
+
+/* ---------- ספרים (books.js) ---------- */
+.bk-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.bk-chip { font: 600 16px/1 var(--serif); padding: 8px 14px; border-radius: 99px; background: var(--gold-soft); color: var(--accent); text-decoration: none; }
+.bk-chip:hover { background: var(--gold); color: var(--card); }
+.bk-chip.on { background: var(--accent); color: var(--card); }
+.bk-set { margin: 26px 0 34px; }
+.bk-h { font: 700 26px/1.2 var(--serif); color: var(--c-text); margin: 0; }
+.bk-h-en { font-size: 16px; font-weight: 600; color: var(--muted); }
+.bk-about { margin: 2px 0 14px; font: 16px/1.5 var(--serif); color: var(--muted); }
+.bk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
+.bk { display: flex; flex-direction: column; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.bk-cover { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; min-height: 128px; padding: 14px 20px 14px 10px; text-align: center;
+  background: var(--c-soft); color: var(--c-text); border-radius: 4px 8px 8px 4px; border-inline-start: 9px solid var(--c); }
+[dir="rtl"] .bk-cover { border-radius: 8px 4px 4px 8px; }
+.bk-he { font: 700 27px/1.1 var(--serif); color: var(--ink); }
+.bk-kind { font: 600 14.5px/1.2 var(--serif); }
+.bk-cover .ico { width: 20px; height: 20px; opacity: .75; }
+.bk-meta { margin: 0; font-size: 13.5px; color: var(--muted); }
+.bk-acts { display: flex; gap: 8px; }
+.bk-acts .btn { flex: 1; text-align: center; text-decoration: none; }
+.bk-note { margin: 0; font-size: 13px; color: var(--muted); }
+.bk-note:empty { display: none; }
+.bk-make { align-self: flex-start; font-size: 13.5px; text-align: start; }
+@media (max-width: 480px) { .bk-grid { grid-template-columns: 1fr 1fr; gap: 10px; } .bk { padding: 8px; } .bk-cover { min-height: 108px; } .bk-he { font-size: 22px; } .bk-acts { flex-direction: column; gap: 6px; } }
+.bk .nowrap { white-space: nowrap; }
+/* one מסכת chosen: its books side by side */
+#bkBody.one { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; align-items: start; max-width: 860px; }
+#bkBody.one .bk-set { margin: 18px 0; }
+#bkBody.one .bk-grid { grid-template-columns: 1fr; }
+#bkBody.one .bk-about { min-height: 4.5em; }
+@media (max-width: 760px) { #bkBody.one { grid-template-columns: 1fr; } #bkBody.one .bk-about { min-height: 0; } #bkBody.one .bk-acts { flex-direction: row; } }

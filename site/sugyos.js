@@ -1,4 +1,5 @@
-// מפתח סוגיות: the index of סוגיות (the "סוגיות" tab next to Library), from
+// מפתח סוגיות: the index of סוגיות (the סוגיות button under Folders, with לפי מסכת, מפתח
+// מושגים and מפתח מקורות under it), from
 // data/sugyos.json (written by tools/build_sugyos.py). Each סוגיא lists its topics and the
 // shiurim that learn it; "פירוט" shows each shiur's flow, and the filter searches all of it.
 (function () {
@@ -6,13 +7,25 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   // search ignores quote marks, geresh/gershayim, niqqud and case
   const norm = (s) => String(s || "").toLowerCase().replace(/[֑-ׇ]/g, "").replace(/["'״׳`”“’‘\-–—:.,()]/g, " ").replace(/\s+/g, " ").trim();
-  let data = null, drawn = false, mode = "m", cGroup = "ab";
+  let data = null, got = null, drawn = false, mode = "m", cGroup = "ab";
 
-  const load = () => (data = data || fetch("data/sugyos.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }));
+  const load = () => (data = data || fetch("data/sugyos.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => (got = d)));
 
   // in a סוגיא of the shiur's own מסכת: "שיעור 5"; otherwise "קידושין 5"
+  // (two series on one מסכת, both with a שיעור 1: the one whose title has its year says it)
+  const YEARS = { 5783: "תשפ״ג", 5784: "תשפ״ד", 5785: "תשפ״ה", 5786: "תשפ״ו", 5787: "תשפ״ז", 5788: "תשפ״ח", 5789: "תשפ״ט" };
+  let twice = null;
+  function yearOf(sh) {
+    if (!twice) {
+      const seen = new Map();
+      for (const x of Object.values((got || {}).shiurim || {})) { const k = x.m + " " + x.n; seen.set(k, (seen.get(k) || 0) + 1); }
+      twice = new Set([...seen].filter(([, n]) => n > 1).map(([k]) => k.replace(/ \S+$/, "")));
+    }
+    const y = twice.has(sh.m) && (String(sh.title).match(/\b57\d\d\b/) || [])[0];
+    return y ? " " + (YEARS[y] || y) : "";
+  }
   function chip(id, sh, here) {
-    const a = el("a", "sg-chip", (here && sh.m !== here ? sh.m : "שיעור") + " " + sh.n);
+    const a = el("a", "sg-chip", (here && sh.m !== here ? sh.m : "שיעור") + " " + sh.n + yearOf(sh));
     a.href = "#s/" + id;
     a.title = sh.title + (sh.overview ? "\n\n" + sh.overview : "");
     return a;
@@ -34,7 +47,7 @@
     for (const id of s.shiurim) {
       const sh = D.shiurim[id]; if (!sh) continue;
       const box = el("div", "sg-shiur");
-      const t = el("a", "sg-shiur-t", sh.m + " – שיעור " + sh.n); t.href = "#s/" + id;
+      const t = el("a", "sg-shiur-t", sh.m + " – שיעור " + sh.n + yearOf(sh)); t.href = "#s/" + id;
       box.appendChild(t);
       if (sh.flow && sh.flow.length) {
         // the flow headings are mostly English with Hebrew terms: numbered left to right,
@@ -113,7 +126,7 @@
     // a number's letters go down (קכ״ג), only ת repeats (תת): בבא, רות, שבת are words
     return v.every((x, i) => i === 0 || x < v[i - 1] || (x === 400 && v[i - 1] === 400));
   };
-  const isLoc = (w) => /[.:]$|:/.test(w) || /^(ע״[אב]|פרק|פ״|סימן|סי׳|ס״ק|סק״|ד״ה|דף|אות|עמוד|שם|הלכה|משנה|פרשה|שער|מצוה|מצות|מצוות|חלק|ח״[אבג]|שורש|נתיב|כלל|רמז|שאילתא|שמעתא|סעיף|הקדמה|קונטרס|בית)$/.test(w) || isNum(w);
+  const isLoc = (w) => /[.:]$|:|^[א-ת״׳]+\.[אב]$/.test(w) || /^(כותרת|ע״[אב]|פרק|פ״|סימן|סי׳|ס״ק|סק״|ד״ה|דף|אות|עמוד|שם|הלכה|משנה|פרשה|שער|מצוה|מצות|מצוות|חלק|ח״[אבג]|שורש|נתיב|כלל|רמז|שאילתא|שמעתא|סעיף|הקדמה|קונטרס|בית)$/.test(w) || isNum(w);
   function parseCited(raw) {
     const full = String(raw || "").replace(/\s+/g, " ").trim();
     const t = C.N(full).replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
@@ -128,16 +141,21 @@
     }
     rest = rest.replace(/(^|\s)(מדפי|בדפי|דפי) הרי״ף(?=\s|$)/g, " ").replace(/\s*עם (פירוש|ביאור) .*$/, "").replace(/ -( |$)/g, " ")
       .replace(/^(על הרי״ף|על הרמב״ם|על רמב״ם|על מסכת|על התורה|לתורה|שולחן ערוך|שו״ע|מסכת|על)(\s|$)/, "").replace(/\s+/g, " ").trim();
+    rest = rest.replace(/^\/ (פירוש הנצי״ב|נימוקי יוסף|תוספות|מגן אבות)?\s*/, "").replace(/(^|\s)אלף(?=\s|$)/g, "$1א")
+      .replace(/^(כותרת|הקדמה) ל?(הל׳|הלכות) (.+)$/, "הל׳ $3 $1").replace(/^כותרת ל?(הל׳|הלכות)/, "הל׳");
+    // the ספר המצוות, and the רמב״ן's השגות on it: עשין and לאוין
+    if (work === "ספר המצוות" || lead === "השגות לספר המצוות") rest = rest.replace(/^(לא תעשה|לאו|לאווין)(?=\s|$)/, "לאוין").replace(/^(מצות עשה|עשין עשה|עשה)(?=\s|$)/, "עשין");
     const w = rest ? rest.split(" ") : [];
     if (w.length && C.SECTIONS[w[0]]) w.splice(0, 1, ...C.SECTIONS[w[0]].split(" "));
     const book = [];
     let i = 0;
-    if (w[0] === "הל׳" || w[0] === "הלכות") { book.push("הל׳"); i = 1; }
+    if (w[0] === "הל׳" || w[0] === "הלכות") { book.push("הל׳"); i = 1; if (w[1] && !/[.:]/.test(w[1])) book.push(w[i++]); }
     for (; i < w.length && !isLoc(w[i]); i++) book.push(w[i]);
     if (C.TWO_PART.has(book.join(" ")) && /^[אב]׳?$/.test(w[i] || "")) { book.push(w[i].replace("׳", "")); i++; }
     let bk = book.join(" ").replace(/ואבידה/g, "ואבדה").replace(/זכייה/g, "זכיה").replace(/ כותרת$/, "").replace(/[\s·-]+$/, "").trim();
     // the רמב״ם's הלכות by their full names
-    bk = bk.replace(/^הל׳ יום טוב$/, "הל׳ שביתת יום טוב").replace(/^הל׳ יבום$/, "הל׳ יבום וחליצה").replace(/^הל׳ לולב$/, "הל׳ שופר וסוכה ולולב");
+    bk = bk.replace(/^הל׳ יום טוב$/, "הל׳ שביתת יום טוב").replace(/^הל׳ יבום$/, "הל׳ יבום וחליצה").replace(/^הל׳ לולב$/, "הל׳ שופר וסוכה ולולב")
+      .replace(/^הל׳ (חנוכה|מגילה)$/, "הל׳ מגילה וחנוכה").replace(/^הל׳ שמטה/, "הל׳ שמיטה").replace(/^הל׳ שאר אבות הטומאה$/, "הל׳ שאר אבות הטומאות");
     if (lead) bk = bk ? lead + " · " + bk : lead;
     return { work, cat, book: bk, loc: w.slice(i).join(" "), full };
   }
@@ -156,7 +174,7 @@
     if ((m = t.match(/^([א-ת״׳"']+)[.:]? ?ע״([אב])(.*)$/))) return bare(m[1]) + (m[2] === "א" ? "." : ":") + m[3] + dh;
     if ((m = t.match(/^([א-ת״׳"']+)([.:])(.*)$/)) && !/^[א-ת״׳]+:[א-ת]/.test(t)) return bare(m[1]) + m[2] + m[3] + dh;
     // פרק X סימן/הלכה/משנה Y, פ״X ה״Y, X ס״ק Y, סימן X ס״ק Y
-    if ((m = t.match(/^(?:פרק |פ״)([א-ת״׳"']+),? ?(?:סימן |סי׳ |הלכה |משנה |ה״|מ״|ס״)([א-ת״׳"']+)(.*)$/))) return bare(m[1]) + ":" + bare(m[2]) + m[3] + dh;
+    if ((m = t.match(/^(?:פרק |פ״)([א-ת״׳"']+),? ?(?:סימן |סי׳ |הלכה |הל׳ |משנה |ה״|מ״|ס״)([א-ת״׳"']+)(.*)$/))) return bare(m[1]) + ":" + bare(m[2]) + m[3] + dh;
     if ((m = t.match(/^(?:סימן |סי׳ )?([א-ת״׳"']+),? ?(?:ס״ק|סק״|סעיף|סע׳) ?([א-ת״׳"']+)(.*)$/))) return bare(m[1]) + ":" + bare(m[2]) + m[3] + dh;
     if ((m = t.match(/^(?:פרק |פ״|סימן |סי׳ )([א-ת״׳"']+)(.*)$/))) return bare(m[1]) + m[2] + dh;
     // X:Y with gershayim inside: "כ״ב:כ״ט"
@@ -226,7 +244,7 @@
             chips.appendChild(chip(id, sh));
           }
           row.appendChild(chips);
-          row.dataset.q = norm(r.full + " " + W.he + " " + book);
+          row.dataset.q = norm(r.full + " " + W.he + " " + book + (C.CATS[W.cat] === "רמב״ם" ? " רמב״ם" : ""));
           row.dataset.deep = "";
           grp.appendChild(row);
         }
@@ -271,6 +289,7 @@
         sec.appendChild(h);
         for (const c of g.items) {
           const ids = found(c);
+          if (!ids.length) continue;
           const row = el("div", "sg-row sg-concept");
           const nm = el("div", "sg-name"); nm.append(c.he + " ", el("span", "sg-count", String(ids.length)));
           if (g.letter) nm.appendChild(el("div", "sg-cat-tag", c.cat));
@@ -336,7 +355,7 @@
   const LEAD = {
     m: "כל הסוגיות שנלמדו בשיעורים, לפי סדר הדפים בכל מסכת. לחצו על שיעור לפתוח אותו, או על \"פירוט\" לראות את מהלך כל שיעור.",
     c: "מושגים ונושאים, עם כל השיעורים שעוסקים בהם. המספר ליד כל מושג הוא מספר השיעורים.",
-    s: "כל המקורות שצוטטו במראה המקומות של השיעורים, לפי ספר: גמרא, רמב״ם, תוספות וכו׳, ובתוך כל ספר לפי מסכת, הלכות או חומש. המספר הוא מספר השיעורים שמצטטים את המקור.",
+    s: "כל המקורות שצוטטו במראה המקומות של השיעורים, לפי ספר: גמרא, תוספות, רשב״א וכו׳. הרמב״ם במדור משלו, לפי ספריו ולפי סדר ההלכות. בתוך כל ספר הסידור לפי מסכת, הלכות או חומש. המספר הוא מספר השיעורים שמצטטים את המקור.",
   };
 
   function show(arg) {

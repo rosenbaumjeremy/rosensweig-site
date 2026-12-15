@@ -509,7 +509,8 @@ export async function notebookPdf(doc) {
 
   let fresh = true;
   if (doc.entries) { await add(frontNode(doc)); newPage(); }
-  for (const it of doc.items) {
+  for (const [i, it] of doc.items.entries()) {
+    if (doc.progress) doc.progress(i);
     if (it.part) {
       if (y > 0) newPage();
       startPage[it.anchor] = pages();
