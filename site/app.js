@@ -5,7 +5,7 @@ import { renderChart, renderCard, legend } from "./chart.js";
 import { initRoutine, showRoutine } from "./routine.js";
 import { formatTs, formatDate, appendMixed, isRtl, sefariaUrl, parseSummary, summaryPlain } from "./text.js";
 import { initAsk, sync as syncAsk } from "./ask.js";
-import { buildDoc, prepareCharts, makeDocx, makePdf, preloadPdf, downloadFile, canShareFiles } from "./export.js";
+import { buildDoc, makeDocx, makePdf, preloadPdf, downloadFile, canShareFiles } from "./export.js";
 import { showBatch } from "./batch.js";
 import { loadEssay, essayView, essayPlain } from "./essay.js";
 
@@ -2034,8 +2034,7 @@ async function buildFile() {
   const shiurim = await exportJob.get(include);
   if (include.essay) for (const s of shiurim) s.essay = await loadEssay(s.id);
   const doc = buildDoc(shiurim, include, exportJob.docTitle);
-  if (include.chart) await prepareCharts(doc);
-  const file = form.elements.format.value === "pdf" ? await makePdf(doc) : makeDocx(doc);
+  const file = form.elements.format.value === "pdf" ? await makePdf(doc) : await makeDocx(doc);
   // a short text version for WhatsApp / email bodies when a file can't be attached directly
   let text = shiurim.map((s) => s.title).join("\n");
   if (shiurim.length === 1 && include.summary && shiurim[0].summary) text += "\n\n" + summaryPlain(shiurim[0].summary);

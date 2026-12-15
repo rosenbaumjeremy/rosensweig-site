@@ -119,3 +119,12 @@ Rosensweig's voice, written by AI and labelled so on the page (`site/essay.js`).
   rosensweig-site → Settings → Variables and Secrets). Nothing else reads it.
 - Progress: `/data/essays/status.json`. To stop sending, set `ESSAYS` to `"0"` in
   `wrangler.jsonc`. To have one rewritten, delete its row (see the top of `src/essays.js`).
+
+## Notebooks and exports (PDF and Word)
+They look like the site: `site/notebook.js` lays each shiur out in a hidden page with the site's
+own `style.css` and `site.css` (plus `notebook.css`, for what paper needs) and writes the words,
+boxes and colours in the PDF where the browser put them. A change to the site's look shows in the
+PDF by itself. Word files (`site/export.js`) have the same fonts and colours as Word styles, set
+there by hand. The site's English is in the reader's own Georgia and system font, which can't be
+put in a PDF: it has Gelasio (made to Georgia's measures) and Inter instead. The fonts are in
+`site/fonts/nb/` (all under the SIL Open Font License), cut down to the letters needed.

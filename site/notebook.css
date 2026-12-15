@@ -1,0 +1,81 @@
+/* The PDF notebook: loaded after style.css and site.css in the hidden page that notebook.js
+   lays the notebook out in. The look is the site's own; this only fixes what a printed page
+   needs: the light colours, fonts that can be put in a PDF, and no buttons or arrows. */
+@font-face { font-family: "NBSans"; src: url("fonts/nb/Sans-400.ttf"); font-weight: 400; }
+@font-face { font-family: "NBSans"; src: url("fonts/nb/Sans-600.ttf"); font-weight: 600; }
+@font-face { font-family: "NBSans"; src: url("fonts/nb/Sans-700.ttf"); font-weight: 700; }
+@font-face { font-family: "NBSerif"; src: url("fonts/nb/Serif-400.ttf"); font-weight: 400; }
+@font-face { font-family: "NBSerif"; src: url("fonts/nb/Serif-700.ttf"); font-weight: 700; }
+@font-face { font-family: "NBSerif"; src: url("fonts/nb/Serif-400i.ttf"); font-weight: 400; font-style: italic; }
+:root {
+  --bg: #faf9f6; --card: #ffffff; --ink: #1e1c1a; --muted: #6c6862; --line: #e2ded6;
+  --accent: #16305c; --accent-soft: #e8edf6; --gold: #b8924a; --gold-soft: #f6efe0; --gold-text: #8a6a2c;
+  --blue: #3b82f6; --blue-soft: #eaf1fe; --blue-text: #1d4ed8;
+  --green: #10b981; --green-soft: #e6f6ef; --green-text: #047857;
+  --purple: #a855f7; --purple-soft: #f3ecfe; --purple-text: #7e22ce;
+  --orange: #e08a1e; --orange-soft: #fcf1e2; --orange-text: #b45309;
+  --pink: #ec4899; --pink-soft: #fceaf2; --pink-text: #be185d;
+  --indigo: #6366f1; --indigo-soft: #eceefe; --indigo-text: #4338ca;
+  --teal: #0d9488; --teal-soft: #e3f5f3; --teal-text: #0f766e;
+  --serif: "FrankRuhl", "NBSans"; color-scheme: light;
+}
+html, body { margin: 0; padding: 0; background: #fff; min-height: 0; }
+.nb { display: flow-root; width: 720px; color: var(--ink); background: #fff; font: 16px/1.5 "NBSans", "FrankRuhl"; text-align: start;
+  font-kerning: none; font-variant-ligatures: none; hyphens: manual; -webkit-hyphens: manual; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.nb * { font-kerning: inherit; animation: none !important; transition: none !important; }
+.nb button { font-family: "NBSans", "FrankRuhl"; }
+.nb .kc-time { font-family: "NBSans", "FrankRuhl"; }
+.nb .heb { font-family: "FrankRuhl", "NBSans"; }
+.nb .essay, .nb .essay .es-title, .nb .essay .es-daf, .nb .essay .es-head { font-family: "NBSerif", "FrankRuhl"; }
+.nb .essay .heb, .nb .essay blockquote[dir="rtl"], .nb .essay .heb-notes { font-family: "FrankRuhl", "NBSerif"; }
+.nb .essay .es-title { font-size: 30px; }
+.nb .essay p { hyphens: manual; -webkit-hyphens: manual; }
+.nb .essay { margin-top: 0; }
+
+/* each kind of material opens with its tab's coloured line, as on the site */
+.nb-panel { border-top: 3px solid var(--c, var(--line)); padding-top: 16px; margin-bottom: 30px; }
+.nb-label { display: inline-block; background: var(--c-soft); color: var(--c-text); border: 1px solid var(--c); border-radius: 999px; padding: 4px 16px; margin: 0 0 12px; font-size: 14.5px; font-weight: 600; }
+.nb-h1 { font: 700 30px/1.25 var(--serif); color: var(--accent); margin: 0 0 4px; }
+.nb-meta { font-size: 13px; color: var(--muted); margin: 0 0 16px; }
+.nb-which { text-align: center; font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+.nb-none { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
+.nb .sum-sec { box-shadow: none; }
+.nb .sum-sec > summary::before, .nb .sum-item > summary::before, .nb .kc > summary::after { display: none; }
+.nb .sum-item > summary b { font-weight: 600; }
+.nb .sum-body { padding-inline-start: 0; }
+.nb .sum-sec > summary, .nb .sum-item > summary { display: block; }
+.nb .sum-n { margin-inline-start: 8px; }
+.nb .kc > summary { border-radius: 13px 13px 0 0; }
+.nb .tm-sec ul { list-style: none; }
+.nb .tm-sec li { position: relative; }
+.nb-dot { position: absolute; inset-inline-start: -15px; top: 11px; width: 5px; height: 5px; border-radius: 50%; background: var(--teal); }
+.nb .tm-sec li .timebtn, .nb .tm-sec h3 .timebtn { display: inline-block; }
+.nb .mekorot { list-style: none; margin: 0; padding: 0; }
+.nb .makor { align-items: flex-start; }
+.nb .makor-sub { white-space: normal; overflow: visible; padding-top: 3px; }
+.nb .makor-cited { white-space: normal; overflow: visible; }
+.nb .makor-time { padding-top: 1px; }
+.nb .para { margin: 0; padding: 6px 0; }
+
+/* what style.css draws with ::before / ::after, as real elements (their places can be read) */
+.nb .kc-fork::before, .nb .kc-fork::after, .nb .kc-br::before, .nb .kc-res::before, .nb .kc-time::before { content: none !important; }
+.nb-l { position: absolute; display: block; background: var(--line); }
+.kc-fork > .nb-l.v { top: -30px; left: calc(50% - 1px); width: 2px; height: 15px; }
+.kc-fork > .nb-l.h { top: -15px; inset-inline: calc(100% / var(--n) / 2); height: 2px; }
+.kc-br > .nb-l { top: -15px; left: calc(50% - 1px); width: 2px; height: 15px; }
+.nb-arrow { position: absolute; top: -19px; left: 0; right: 0; text-align: center; color: var(--pc); font: 700 14px/1 "NBSans"; }
+.nb-play { font-size: 8px; vertical-align: 1px; }
+
+/* the front page and the parts' own pages */
+.nb-front h1 { font: 700 34px/1.25 var(--serif); color: var(--accent); margin: 0 0 4px; }
+.nb-contents { font: 700 22px/1.3 var(--serif); color: var(--accent); margin: 26px 0 8px; padding-bottom: 6px; border-bottom: 2px solid var(--gold); }
+.nb-toc { display: flex; align-items: baseline; gap: 10px; padding: 7px 0 1px; }
+.nb-toc .n { flex: none; width: 26px; font-size: 13px; color: var(--muted); }
+.nb-toc .t { font: 600 18px/1.35 var(--serif); color: var(--accent); max-width: 590px; }
+.nb-toc .d { flex: 1; min-width: 20px; border-bottom: 1px dotted var(--muted); }
+.nb-toc .p { flex: none; width: 34px; font-size: 14px; text-align: end; color: transparent; }
+.nb-toc.part { padding-top: 20px; }
+.nb-toc.part .t { font: 700 21px/1.35 var(--serif); color: var(--gold-text); }
+.nb-tocsub { padding: 0 0 6px 36px; font-size: 13px; color: var(--muted); }
+.nb-tocsub .daf { font: 600 15px/1.3 var(--serif); color: var(--gold-text); unicode-bidi: isolate; margin-right: 10px; }
+.nb-part { display: flex; align-items: center; justify-content: center; font: 700 60px/1.2 var(--serif); color: var(--accent); }

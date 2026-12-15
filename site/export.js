@@ -1,369 +1,300 @@
-import { essayHead } from "./essay.js";
-// Export: one or more shiurim -> Word (.docx) or PDF, then download or send.
+// Export: one or more shiurim -> Word (.docx) or PDF, then download or send. Both look like the
+// site: the same fonts, colours and arrangement as each shiur's tabs.
 //
-// Both formats are built from the same simple document model:
-//   { title, blocks: [{ k, text, ... }] }
-//   k = "title" | "h1" | "h2" | "p" | "meta" | "daf" | "src" | "break" | "sep" (a rule and some space)
-//       | "section" (a page with only the name of a part of the notebook)
-// Word files are written by hand (a few XML parts in a zip, no library).
-// PDFs use jsPDF (site/vendor) with the Alef font, which has Hebrew and Latin;
-// jsPDF's bidi engine puts Hebrew runs in visual order line by line.
+// buildDoc() says what goes in the file and in what order:
+//   { title, sub, entries, items }
+//   items: { part, anchor }               a page with only the name of a part ("Essays")
+//          { s, kinds: [{ k, label }], anchor }   one shiur's material (label: with its tab's name)
+//   entries: the contents page ({ title, n, daf, sub, anchor } or { title, part, anchor })
+// The PDF is written by notebook.js, which lays the shiurim out with the site's own stylesheets.
+// Word files are written by hand here (a few XML parts in a zip, no library).
 
 import { formatTs, formatDate, splitMixed, isRtl, safeName, sefariaUrl, parseSummary } from "./text.js";
 import { parseTalmidText } from "./gemini.js";
-import { TYPES } from "./chart.js";
+import { essayHead } from "./essay.js";
 import { chartPictures } from "./chartimg.js";
+import { notebookPdf, preloadPdf, fontBytes, has, shiurBits, KINDS } from "./notebook.js";
+export { preloadPdf };
 
-// ------------------------------------------------------------ document model
+// ------------------------------------------------------------ what goes in
 
-// shiurim: [{ title, saved_at, duration, model, summary, talmid, mekorot, chart, segments }]
-// include: { summary, talmid, chart, chartPlace ("each" | "appendix"), sources, transcript }
+// shiurim: [{ title, saved_at, duration, summary, talmid, mekorot, chart, segments, essay }]
+// include: { essay, summary, talmid, chart, chartPlace ("each" | "appendix"), sources, transcript }
 //
 // A notebook with one kind of material runs shiur after shiur. With several kinds it is in
 // parts (all the essays, then all the summaries…), each opened by a page that only says
 // "Essays", "Summaries", "Notes"…. The מראה מקומות, and the flow charts placed "after each
 // shiur", go with the summaries (or with the first other part there is).
 const PARTS = { essay: "Essays", summary: "Summaries", talmid: "Notes", transcript: "Transcripts", chart: "Flow Charts", sources: "מראה מקומות" };
+// as the site says above each essay: once, on the contents page (or after a single shiur)
+const ABOUT = "The essays are the shiurim written up as articles, from the recordings and the notes. Written by AI in Rabbi Rosensweig's style; not written or reviewed by him.";
 export function buildDoc(shiurim, include, docTitle) {
-  const blocks = [];
   const many = shiurim.length > 1;
-  // in a notebook the visual summaries can go after each shiur or all together at the end
-  const appendix = many && include.chart && include.chartPlace === "appendix";
+  if (!many) {
+    const s = shiurim[0] || {};
+    const ks = ["essay", "summary", "talmid", "chart", "sources", "transcript"].filter((k) => include[k]);
+    return { title: s.title || docTitle, about: include.essay && s.essay ? ABOUT : "", items: [{ s, kinds: ks.map((k) => ({ k, label: k !== "essay" && ks.length > 1 })) }] };
+  }
+  // in a notebook the flow charts can go after each shiur or all together at the end
+  const appendix = include.chart && include.chartPlace === "appendix";
   const main = ["essay", "summary", "talmid", "transcript"].filter((k) => include[k]);
   const extra = [include.chart && !appendix && "chart", include.sources && "sources"].filter(Boolean);
   const host = ["summary", "talmid", "transcript", "essay"].find((k) => include[k]);
-
-  if (!many) {
-    const s = shiurim[0] || {};
-    if (main.length === 1 && include.essay && s.essay) essayTop(s, blocks, { k: "title" });
-    else {
-      blocks.push({ k: "title", text: s.title || "Shiur" });
-      blocks.push({ k: "meta", text: shiurBits(s) });
-      if (include.essay && s.essay) essayTop(s, blocks, { k: "h3" }, false);
-    }
-    if (include.essay) {
-      if (s.essay) essayBlocks(s.essay, blocks);
-      else blocks.push({ k: "meta", text: "No essay yet." });
-    }
-    for (const k of ["summary", "talmid", "chart", "sources", "transcript"]) if (include[k]) MATERIAL[k](s, blocks, { many });
-    return { title: s.title || docTitle, blocks };
-  }
-
-  // the parts: [{ name, kinds }], the first kind being the one the part is called by
-  const parts = main.map((k) => ({ name: PARTS[k], kinds: k === host ? [k, ...extra] : [k] }));
-  if (!main.length && extra.length) parts.push({ name: PARTS[extra[0]], kinds: extra });
-  if (appendix) parts.push({ name: PARTS.chart, kinds: ["chart"] });
+  const parts = main.map((k) => (k === host ? [k, ...extra] : [k]));
+  if (!main.length && extra.length) parts.push(extra);
+  if (appendix) parts.push(["chart"]);
   const divided = parts.length > 1;
 
-  // front page: a table of contents (page numbers are filled in by the PDF writer)
   const what = [include.essay && "essays", include.summary && "summaries", include.talmid && "תלמיד מובהק", include.chart && "flow charts", include.sources && "מראה מקומות", include.transcript && "transcripts"]
     .filter(Boolean).join(" · ");
-  const entries = [];
-  blocks.push({ k: "toc", title: docTitle, sub: `${shiurim.length} shiurim · ${what} · ${formatDate(new Date().toISOString())}`, entries });
-
-  for (const part of parts) {
-    if (divided) {
-      blocks.push({ k: "section", text: part.name, anchor: entries.length });
-      entries.push({ title: part.name, part: true });
-    }
+  const entries = [], items = [];
+  const entry = (e) => { e.anchor = entries.length; entries.push(e); return e.anchor; };
+  for (const ks of parts) {
+    if (divided) items.push({ part: PARTS[ks[0]], anchor: entry({ title: PARTS[ks[0]], part: true }) });
     shiurim.forEach((s, i) => {
-      // the shiurim run on: only the first starts a new page (after the contents or the
-      // part's page); the others follow under a rule, to keep the page count down
-      blocks.push({ k: i === 0 ? "break" : "sep" });
-      const anchor = entries.length;
-      if (part.kinds[0] === "essay" && s.essay) {
-        const { title, daf } = essayHead(s.essay);
-        entries.push({ n: i + 1, title: title || s.title || "Shiur", daf, sub: s.title || "" });
-        essayTop(s, blocks, { k: "h1", anchor });
-        essayBlocks(s.essay, blocks);
-      } else {
-        entries.push({ n: i + 1, title: s.title || "Shiur", sub: [shiurBits(s), s.mekorot && s.mekorot.length ? `${s.mekorot.length} מקורות` : ""].filter(Boolean).join(" · ") });
-        blocks.push({ k: "h1", text: s.title || "Shiur", anchor });
-        blocks.push({ k: "meta", text: shiurBits(s) });
-        if (part.kinds[0] === "essay") blocks.push({ k: "meta", text: "No essay yet." });
-      }
-      part.kinds.forEach((k, n) => {
-        // the part's own page already says what it is
-        if (k !== "essay") MATERIAL[k](s, blocks, { many, head: !(divided && n === 0) });
-      });
+      const title = s.title || "Shiur";
+      const head = ks[0] === "essay" && s.essay ? essayHead(s.essay) : null;
+      const anchor = entry(head ? { n: i + 1, title: head.title || title, daf: head.daf, sub: title } : { n: i + 1, title, sub: shiurBits(s) });
+      // an essay needs no name, nor does what the part's own page has just named
+      items.push({ s, anchor, kinds: ks.map((k, n) => ({ k, label: k !== "essay" && !(divided && n === 0) })) });
     });
   }
-  return { title: docTitle, blocks };
-}
-const shiurBits = (s) => [s.saved_at ? formatDate(s.saved_at) : "", s.duration ? formatTs(s.duration) : ""].filter(Boolean).join(" · ");
-
-// an essay's heading: its Hebrew title, the דף it is on, and which shiur it is
-function essayTop(s, blocks, h, withShiur = true) {
-  const { title, daf } = essayHead(s.essay);
-  blocks.push({ ...h, text: title || s.title || "Shiur", rtl: true });
-  if (daf) blocks.push({ k: "daf", text: daf, rtl: true });
-  if (withShiur && s.title) blocks.push({ k: "meta", text: s.title });
+  return { title: docTitle, sub: `${shiurim.length} shiurim · ${what} · ${formatDate(new Date().toISOString())}`, about: include.essay ? ABOUT : "", entries, items };
 }
 
-// each kind of material of one shiur; head: false leaves out its heading
-const MATERIAL = {
-  summary(s, blocks, { head = true }) {
-    if (head) blocks.push({ k: "h2", text: "Summary" });
-    if (!s.summary) { blocks.push({ k: "meta", text: "No summary yet." }); return; }
-    for (const sec of parseSummary(s.summary)) {
-      blocks.push({ k: "h3", text: sec.title });
-      for (const p of sec.paras) blocks.push({ k: "p", text: p });
-      for (const it of sec.items) {
-        if (!it.guessed) blocks.push({ k: "pt", text: it.title });
-        for (const p of it.guessed ? it.full : it.paras) blocks.push({ k: "p", text: p });
-      }
-    }
-  },
-  talmid(s, blocks, { head = true }) {
-    if (head) blocks.push({ k: "h2", text: "תלמיד מובהק" });
-    if (!s.talmid) { blocks.push({ k: "meta", text: "No תלמיד מובהק notes yet." }); return; }
-    // every note follows the language of the notes as a whole (an English note full of
-    // Hebrew words still reads left to right)
-    const rtl = isRtl(s.talmid);
-    for (const sec of parseTalmidText(s.talmid)) {
-      if (sec.title) blocks.push({ k: "h3", text: sec.title, rtl });
-      for (const p of sec.points) blocks.push({ k: "p", ts: p.time != null ? formatTs(p.time) : undefined, text: p.text, rtl });
-    }
-  },
-  chart(s, blocks, { head = true }) {
-    if (head) blocks.push({ k: "h2", text: "Visual summary" });
-    // drawn as pictures by prepareCharts() (text if that can't be done)
-    if (s.chart && s.chart.charts && s.chart.charts.length) blocks.push({ k: "charts", charts: s.chart.charts });
-    else blocks.push({ k: "meta", text: "No visual summary yet." });
-  },
-  sources(s, blocks, { many, head = true }) {
-    if (head) blocks.push({ k: "h2", text: "מראה מקומות" });
-    if (!s.mekorot || !s.mekorot.length) { blocks.push({ k: "meta", text: "No sources listed yet." }); return; }
-    // in a notebook the sources close each shiur as one running paragraph
-    if (many) { blocks.push({ k: "srcpara", text: s.mekorot.map((m, n) => `${n + 1}.\u00A0${m.cited}`).join("   •   ") }); return; }
-    s.mekorot.forEach((m, n) => blocks.push({
-      k: "src", text: `${n + 1}. ${m.cited}`,
-      ref: m.ref || "", url: m.ref ? sefariaUrl(m.ref) : "",
-      note: [m.note, m.time != null ? formatTs(m.time) : ""].filter(Boolean).join(" · "),
-    }));
-  },
-  transcript(s, blocks, { head = true }) {
-    if (head) blocks.push({ k: "h2", text: "Transcript" });
-    for (const seg of s.segments || []) {
-      blocks.push({ k: "p", ts: formatTs(seg.start), text: (seg.speaker ? seg.speaker + ": " : "") + seg.text });
-    }
-  },
+export async function makePdf(doc) {
+  return new File([await notebookPdf(doc)], safeName(doc.title) + ".pdf", { type: "application/pdf" });
+}
+
+// ----------------------------------------------------------------------- docx
+
+// the site's colours (style.css), by the names notebook.js gives each tab
+const INK = "1E1C1A", NAVY = "16305C", MUTED = "6C6862", LINE = "E2DED6", ORANGE = "B45309", ORANGE_SOFT = "FCF1E2";
+const TAB = { // [line, soft, text]
+  gold: ["B8924A", "F6EFE0", "8A6A2C"], indigo: ["6366F1", "ECEEFE", "4338CA"], teal: ["0D9488", "E3F5F3", "0F766E"],
+  purple: ["A855F7", "F3ECFE", "7E22CE"], green: ["10B981", "E6F6EF", "047857"], blue: ["3B82F6", "EAF1FE", "1D4ED8"],
 };
-
-// The essay (site/data/essays/<id>.md) as blocks, after its heading (essayTop): its sections as headings, the
-// paragraphs, quotations in Hebrew, and its notes at the end. Footnote marks stay as [n].
-function essayBlocks(md, blocks) {
-  const plain = (t) => t.replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*([^*]+)\*/g, "$1").replace(/\[\^(\d+)\]/g, "[$1]").trim();
-  const notes = [];
-  let para = [];
-  const flush = () => { if (para.length) blocks.push({ k: "p", text: plain(para.join(" ")) }); para = []; };
-  md.replace(/\r/g, "").split("\n").forEach((l, i) => {
-    let m;
-    if ((m = l.match(/^\[\^(\d+)\]:\s*(.*)$/))) { flush(); notes.push(`${m[1]}. ${plain(m[2])}`); return; }
-    if (!l.trim()) return flush();
-    if (/^#\s/.test(l) || (i < 5 && /^דף:/.test(l))) return flush();
-    if ((m = l.match(/^##\s+(.*)/))) { flush(); blocks.push({ k: "pt", text: plain(m[1]) }); return; }
-    if ((m = l.match(/^\*([^*].*)\*$/)) && i < 4) { flush(); blocks.push({ k: "why", text: plain(m[1]) }); return; }
-    if ((m = l.match(/^>\s?(.*)/))) { flush(); blocks.push({ k: "p", text: plain(m[1]), rtl: isRtl(m[1]) }); return; }
-    para.push(l.trim());
-  });
-  flush();
-  if (notes.length) {
-    blocks.push({ k: "pt", text: isRtl(notes.join(" ")) ? "הערות" : "Notes" });
-    blocks.push({ k: "srcpara", text: notes.join("   ") });
-  }
-}
-
-// The visual summary as text: each study card (question, opinions, נפקא מינה) or,
-// for older flow charts, their boxes in order. Emoji are left out: the PDF font has none.
-const noEmoji = (t) => String(t || "").replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}]\uFE0F?/gu, "").replace(/\s+/g, " ").trim();
-const at = (sec) => (sec != null ? ` (${formatTs(sec)})` : "");
-function chartBlocks(charts, blocks) {
-  charts.forEach((c, i) => {
-    const num = charts.length > 1 ? `${i + 1}. ` : "";
-    if (c.kind === "card") {
-      blocks.push({ k: "h3", text: num + noEmoji(c.title) });
-      if (c.case && c.case !== c.title) blocks.push({ k: "pt", text: noEmoji(c.case) + at(c.time) });
-      else if (c.time != null) blocks.push({ k: "why", text: formatTs(c.time) });
-      if (c.principle) blocks.push({ k: "why", text: noEmoji(c.principle) });
-      const who = (p, n) => noEmoji(p.holders) || (c.positions.length > 1 ? `Opinion ${n + 1}` : "");
-      c.positions.forEach((p, n) => {
-        const name = who(p, n);
-        if (name || p.time != null) blocks.push({ k: "pt", text: (name || "") + at(p.time) });
-        blocks.push({ k: "p", text: noEmoji(p.ruling) });
-        if (p.reason) blocks.push({ k: "why", text: noEmoji(p.reason) });
-      });
-      if (c.cases.length) {
-        blocks.push({ k: "pt", text: c.positions.length > 1 ? "נפקא מינה" : "למעשה" });
-        for (const x of c.cases) {
-          blocks.push({ k: "p", text: "• " + noEmoji(x.case) + at(x.time) });
-          if (x.outcomes.length) x.outcomes.forEach((o, n) => blocks.push({ k: "why", text: `${who(c.positions[n], n) || "—"}: ${noEmoji(o) || "—"}` }));
-          else blocks.push({ k: "why", text: noEmoji(x.shared) });
-        }
-      }
-    } else {
-      // an older flow chart: its boxes in order
-      if (num || c.title) blocks.push({ k: "h3", text: num + noEmoji(c.title || "Topic") });
-      for (const n of c.nodes) blocks.push({ k: "p", text: `${TYPES[n.type] || n.type}: ${noEmoji(n.label)}${at(n.time)}` });
-    }
-  });
-}
-
-// Replaces each visual summary with its pictures (page-sized slices), as in the
-// "Visual summary" tab. If they can't be drawn, the cards are written out as text.
-export async function prepareCharts(doc) {
-  const out = [];
-  for (const b of doc.blocks) {
-    if (b.k !== "charts") { out.push(b); continue; }
-    try {
-      const pics = await chartPictures(b.charts);
-      for (const p of pics) {
-        if (p.kind !== "card" && (pics.length > 1 || p.title)) {
-          out.push({ k: "h3", text: (pics.length > 1 ? p.num + ". " : "") + noEmoji(p.title || "Topic") });
-        }
-        p.slices.forEach((sl) => out.push({ k: "img", ...sl, alt: p.title || "Visual summary" }));
-      }
-    } catch (e) {
-      console.warn("visual summary as text:", e);
-      chartBlocks(b.charts, out);
-    }
-  }
-  doc.blocks = out;
-  return doc;
-}
-
-// ----------------------------------------------------------------- docx
 
 const xmlEsc = (s) => String(s)
   .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-function runs(text, extra = "") {
-  return splitMixed(text).map((r) =>
-    `<w:r><w:rPr>${extra}${r.heb ? "<w:rtl/>" : ""}</w:rPr><w:t xml:space="preserve">${xmlEsc(r.text)}</w:t></w:r>`
-  ).join("");
-}
+const run = (text, rpr = "", rtl = false) => `<w:r><w:rPr>${rpr}${rtl ? "<w:rtl/>" : ""}</w:rPr><w:t xml:space="preserve">${xmlEsc(text)}</w:t></w:r>`;
+const runs = (text, rpr = "") => splitMixed(text).map((r) => run(r.text, rpr, r.heb)).join("");
+const para = (style, inner, rtl, ppr = "") => `<w:p><w:pPr><w:pStyle w:val="${style}"/>${ppr}${rtl ? "<w:bidi/>" : ""}</w:pPr>${inner}</w:p>`;
+// (the mark before a number keeps it after the Hebrew word it follows, not before it)
+const LRM = "\u200E";
+const time = (sec) => run(LRM + "\u00A0" + formatTs(sec) + "\u00A0", '<w:rStyle w:val="Time"/>') + run("  ");
+// **bold**, *italic* and footnote marks in an essay
+const inline = (text) => text.split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|\[\^\d+\])/).filter(Boolean).map((t) => {
+  const fn = t.match(/^\[\^(\d+)\]$/);
+  if (fn) return run(LRM + fn[1], '<w:rStyle w:val="Mark"/>');
+  if (/^\*\*[^*]+\*\*$/.test(t)) return runs(t.slice(2, -2), "<w:b/><w:bCs/>");
+  if (/^\*[^*]+\*$/.test(t)) return runs(t.slice(1, -1), "<w:i/><w:iCs/>");
+  return runs(t);
+}).join("");
 
-function para(style, inner, rtl) {
-  return `<w:p><w:pPr><w:pStyle w:val="${style}"/>${rtl ? "<w:bidi/>" : ""}</w:pPr>${inner}</w:p>`;
-}
-
-export function makeDocx(doc) {
-  const rels = [];
-  const body = [];
-  const media = {};
+export async function makeDocx(doc) {
+  const rels = [], body = [], media = {};
   let pics = 0;
-  for (const b of doc.blocks) {
-    if (b.k === "img") {
-      // a picture as wide as the text (6.67 in), its height in proportion
-      pics++;
-      const id = "rIdP" + pics, name = `chart${pics}.jpeg`;
-      media["word/media/" + name] = b.bytes;
-      rels.push(`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${name}"/>`);
-      const cx = 6096000, cy = Math.round(cx * b.h / b.w);
-      const A = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"';
-      body.push(`<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="80" w:after="160"/></w:pPr><w:r><w:drawing>` +
-        `<wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${pics}" name="Chart ${pics}" descr="${xmlEsc(b.alt || "")}"/>` +
-        `<wp:cNvGraphicFramePr><a:graphicFrameLocks ${A} noChangeAspect="1"/></wp:cNvGraphicFramePr>` +
-        `<a:graphic ${A}><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
-        `<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${pics}" name="${name}"/><pic:cNvPicPr/></pic:nvPicPr>` +
-        `<pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
-        `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>` +
-        `</a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`);
-      continue;
-    }
-    if (b.k === "break") { body.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>'); continue; }
-    if (b.k === "section") {
-      body.push(`<w:p><w:pPr><w:pStyle w:val="Part"/></w:pPr><w:bookmarkStart w:id="${b.anchor}" w:name="shiur_${b.anchor}"/>${runs(b.text)}<w:bookmarkEnd w:id="${b.anchor}"/></w:p>`);
-      continue;
-    }
-    if (b.k === "sep") {
-      body.push('<w:p><w:pPr><w:keepNext/><w:pBdr><w:top w:val="single" w:sz="6" w:space="6" w:color="B8924A"/></w:pBdr>' +
-        '<w:spacing w:before="480" w:after="0"/></w:pPr></w:p>');
-      continue;
-    }
-    if (b.k === "toc") {
-      body.push(para("Title", runs(b.title), isRtl(b.title)));
-      body.push(para("Meta", runs(b.sub), false));
-      body.push(para("Heading2", runs("Contents"), false));
-      b.entries.forEach((e, i) => {
-        const num = e.part ? "" : `<w:r><w:t xml:space="preserve">${e.n}.  </w:t></w:r>`;
-        body.push(`<w:p><w:pPr><w:pStyle w:val="${e.part ? "TocPart" : "TocEntry"}"/></w:pPr>${num}` +
-          `<w:hyperlink w:anchor="shiur_${i}" w:history="1">${runs(e.title, e.part ? "" : '<w:rStyle w:val="TocLink"/>')}</w:hyperlink></w:p>`);
-        // the daf is one right-to-left run, marks and all, so "צ. – צ:" keeps its order
-        const daf = e.daf ? `<w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space="preserve">\u200F${xmlEsc(e.daf)}\u200F</w:t></w:r>` : "";
-        if (daf || e.sub) body.push(para("TocSub", daf + (daf && e.sub ? runs("  ·  ") : "") + runs(e.sub || ""), false));
-      });
-      continue;
-    }
-    if (b.anchor != null) {
-      // a bookmark, so the contents page can link here
-      body.push(`<w:p><w:pPr><w:pStyle w:val="Heading1"/>${isRtl(b.text) ? "<w:bidi/>" : ""}</w:pPr>` +
-        `<w:bookmarkStart w:id="${b.anchor}" w:name="shiur_${b.anchor}"/>${runs(b.text)}<w:bookmarkEnd w:id="${b.anchor}"/></w:p>`);
-      continue;
-    }
-    const style = { title: "Title", h1: "Heading1", h2: "Heading2", h3: "Heading3", pt: "PointTitle", p: "Normal", meta: "Meta", why: "Meta", daf: "Daf" }[b.k];
-    if (b.k === "srcpara") { body.push(para("SourcePara", runs(b.text), true)); continue; }
-    if (b.k === "src") {
-      body.push(para("Source", runs(b.text), true));
-      let inner = "";
-      if (b.url) {
-        const id = "rIdL" + rels.length;
-        rels.push(`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${xmlEsc(b.url)}" TargetMode="External"/>`);
-        inner += `<w:hyperlink r:id="${id}"><w:r><w:rPr><w:rStyle w:val="Hyperlink"/></w:rPr><w:t xml:space="preserve">${xmlEsc(b.ref)}</w:t></w:r></w:hyperlink>`;
-        if (b.note) inner += runs(" · ");
+  const link = (url, inner) => {
+    const id = "rIdL" + rels.length;
+    rels.push(`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${xmlEsc(url)}" TargetMode="External"/>`);
+    return `<w:hyperlink r:id="${id}">${inner}</w:hyperlink>`;
+  };
+  // a bookmark, so the contents page can link here
+  const mark = (anchor, inner) => (anchor == null ? inner : `<w:bookmarkStart w:id="${anchor}" w:name="shiur_${anchor}"/>${inner}<w:bookmarkEnd w:id="${anchor}"/>`);
+
+  const WRITE = {
+    essay(s, anchor, named) {
+      const { title, daf } = essayHead(s.essay);
+      if (named && s.title) body.push(para("EssayShiur", runs(s.title)));
+      body.push(para("EssayTitle", mark(anchor, runs(title)), true));
+      if (daf) body.push(para("Daf", run(daf, "", true), true));
+      const notes = [];
+      let text = [], quote = [], started = false;
+      const flush = () => {
+        if (text.length) { body.push(para("EssayText", inline(text.join(" ")))); started = true; }
+        if (quote.length) { const q = quote.join(" "); body.push(para("EssayQuote", inline(q), isRtl(q), `<w:pBdr><w:${isRtl(q) ? "right" : "left"} w:val="single" w:sz="18" w:space="8" w:color="${TAB.gold[0]}"/></w:pBdr>`)); started = true; }
+        text = []; quote = [];
+      };
+      for (const l of s.essay.replace(/\r/g, "").split("\n")) {
+        let m;
+        if ((m = l.match(/^\[\^(\d+)\]:\s*(.*)$/))) { flush(); notes.push([m[1], m[2]]); }
+        else if (!l.trim() || /^#\s/.test(l) || (!started && /^דף:/.test(l))) flush();
+        else if ((m = l.match(/^##\s+(.*)/))) { flush(); body.push(para("EssayHead", inline(m[1]))); started = true; }
+        else if (!started && (m = l.match(/^\*([^*].*)\*$/))) { flush(); body.push(para("EssaySub", inline(m[1]))); }
+        else if ((m = l.match(/^>\s?(.*)/))) { if (text.length) flush(); quote.push(m[1]); }
+        else { if (quote.length) flush(); text.push(l.trim()); }
       }
-      if (b.note) inner += runs(b.note);
-      if (inner) body.push(para("SourceNote", inner, false));
-      continue;
-    }
-    const lines = String(b.text || "").split("\n");
-    for (const line of lines) {
-      let inner = b.ts ? `<w:r><w:rPr><w:rStyle w:val="Time"/></w:rPr><w:t xml:space="preserve">[${b.ts}]  </w:t></w:r>` : "";
-      inner += runs(line);
-      body.push(para(style, inner, b.rtl != null ? b.rtl : !b.ts && isRtl(line)));
+      flush();
+      if (notes.length) {
+        const rtl = isRtl(notes.map((n) => n[1]).join(" "));
+        body.push(para("NotesHead", runs(rtl ? "הערות" : "Notes"), rtl));
+        body.push(para("EssayNotes", notes.map(([n, t]) => run(n + ". ", `<w:b/><w:bCs/><w:color w:val="${TAB.gold[2]}"/>`, rtl) + (rtl ? run(t, "", true) : runs(t)) + run("  ", "", rtl)).join(""), rtl));
+      }
+    },
+    summary(s) {
+      const rtl = isRtl(s.summary);
+      for (const sec of parseSummary(s.summary)) {
+        body.push(para("SumSection", runs(sec.title), rtl));
+        for (const p of sec.paras) body.push(para("SumText", runs(p), rtl));
+        for (const it of sec.items) {
+          body.push(para("SumItem", runs(it.title), rtl));
+          for (const p of it.paras) body.push(para("SumText", runs(p), rtl));
+        }
+      }
+    },
+    talmid(s) {
+      const rtl = isRtl(s.talmid);
+      for (const sec of parseTalmidText(s.talmid)) {
+        if (sec.title) body.push(para("NoteHead", (sec.time != null ? time(sec.time) : "") + runs(sec.title), rtl));
+        for (const p of sec.points) body.push(para("Note", run("•\u00A0\u00A0", `<w:color w:val="${TAB.teal[0]}"/>`) + (p.time != null ? time(p.time) : "") + runs(p.text), rtl));
+      }
+    },
+    async chart(s) {
+      // the cards as pictures
+      for (const p of await chartPictures(s.chart.charts, 1.2)) for (const b of p.slices) {
+        // as wide as the text (6.67 in), its height in proportion
+        pics++;
+        const id = "rIdP" + pics, name = `chart${pics}.jpeg`;
+        media["word/media/" + name] = b.bytes;
+        rels.push(`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${name}"/>`);
+        const cx = 6096000, cy = Math.round(cx * b.h / b.w);
+        const A = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"';
+        body.push(`<w:p><w:pPr><w:spacing w:before="80" w:after="160"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing>` +
+          `<wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${pics}" name="Chart ${pics}" descr="${xmlEsc(p.title || "Flow chart")}"/>` +
+          `<wp:cNvGraphicFramePr><a:graphicFrameLocks ${A} noChangeAspect="1"/></wp:cNvGraphicFramePr>` +
+          `<a:graphic ${A}><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
+          `<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${pics}" name="${name}"/><pic:cNvPicPr/></pic:nvPicPr>` +
+          `<pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
+          `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>` +
+          `</a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`);
+      }
+    },
+    sources(s) {
+      s.mekorot.forEach((m, n) => {
+        const linked = m.ref && m.checked;
+        // the citation is one right-to-left run, so its daf mark stays in place
+        const cited = run("\u200F" + m.cited + "\u200F", `<w:rStyle w:val="${linked ? "CitedLink" : "Cited"}"/>`, true);
+        body.push(para("Source", run(` ${n + 1} `, '<w:rStyle w:val="SourceNo"/>') + run("   ") + (linked ? link(sefariaUrl(m.ref), cited) : cited) + run("   ") +
+          (m.note ? runs(m.note, `<w:color w:val="${MUTED}"/><w:sz w:val="18"/><w:szCs w:val="20"/>`) + run("   ") : "") + (m.time != null ? time(m.time) : "")));
+      });
+    },
+    transcript(s) {
+      for (const seg of s.segments) {
+        body.push(para("Transcript", run(formatTs(seg.start) + "\t", `<w:color w:val="${MUTED}"/><w:sz w:val="17"/>`) +
+          (seg.speaker ? run(seg.speaker + ": ", `<w:b/><w:bCs/><w:color w:val="${MUTED}"/>`) : "") + runs(seg.text), isRtl(seg.text)));
+      }
+    },
+  };
+  const NONE = "Not written yet.";
+
+  if (doc.entries) {
+    body.push(para("Title", runs(doc.title), isRtl(doc.title)), para("Meta", runs(doc.sub)), ...(doc.about ? [para("Meta", runs(doc.about))] : []), para("Contents", run("Contents")));
+    for (const e of doc.entries) {
+      const num = e.part ? "" : run(e.n + ".\t", `<w:color w:val="${MUTED}"/>`);
+      body.push(para(e.part ? "TocPart" : "TocEntry", num + `<w:hyperlink w:anchor="shiur_${e.anchor}" w:history="1">${runs(e.title)}</w:hyperlink>`));
+      // the daf is one right-to-left run, marks and all, so "צ. – צ:" keeps its order
+      const daf = e.daf ? run("\u200F" + e.daf + "\u200F", `<w:b/><w:bCs/><w:color w:val="${TAB.gold[2]}"/><w:szCs w:val="22"/>`, true) + run("   ") : "";
+      if (daf || e.sub) body.push(para("TocSub", daf + runs(e.sub || "")));
     }
   }
+  let newPage = !!doc.entries;
+  for (const it of doc.items) {
+    if (it.part) { body.push(para("Part", mark(it.anchor, runs(it.part)))); newPage = true; continue; }
+    const { s, kinds } = it;
+    for (let i = 0; i < kinds.length; i++) {
+      const { k, label } = kinds[i], c = TAB[KINDS[k].c];
+      // each kind of material opens with its tab's coloured line
+      body.push(`<w:p><w:pPr><w:keepNext/>${i === 0 && newPage ? "<w:pageBreakBefore/>" : ""}<w:pBdr><w:top w:val="single" w:sz="24" w:space="1" w:color="${c[0]}"/></w:pBdr>` +
+        `<w:spacing w:before="${i === 0 && newPage ? 0 : 440}" w:after="0" w:line="160" w:lineRule="exact"/></w:pPr></w:p>`);
+      const led = i === 0 && k === "essay" && s.essay;
+      if (i === 0 && !led) body.push(para("Heading1", mark(it.anchor, runs(s.title || "Shiur")), isRtl(s.title || "")), para("Meta", runs(shiurBits(s))));
+      if (label) body.push(para("Heading2", runs(` ${KINDS[k].label} `, `<w:color w:val="${c[2]}"/><w:shd w:val="clear" w:color="auto" w:fill="${c[1]}"/>`)));
+      if (!has(s, k)) body.push(para("Meta", run(NONE)));
+      else if (k === "essay") WRITE.essay(s, led ? it.anchor : null, led);
+      else await WRITE[k](s);
+    }
+    newPage = false;
+  }
+  if (doc.about && !doc.entries) body.push(para("Meta", runs(doc.about)));
 
-  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
-  const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document ${W} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body.join("")}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"', R = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const document = `${XML}<w:document ${W} ${R} xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body.join("")}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
 
-  const font = (latin, cs) => `<w:rFonts w:ascii="${latin}" w:hAnsi="${latin}" w:cs="${cs}"/>`;
-  const sz = (half) => `<w:sz w:val="${half}"/><w:szCs w:val="${half}"/>`;
-  const pstyle = (id, name, ppr, rpr) =>
-    `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr>${ppr}</w:pPr><w:rPr>${rpr}</w:rPr></w:style>`;
-  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr>${font("Calibri", "Arial")}<w:color w:val="1E1C1A"/>${sz(23)}</w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
-<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>
-${pstyle("Title", "Title", '<w:spacing w:after="80"/>', `<w:b/><w:bCs/><w:color w:val="16305C"/>${sz(40)}`)}
-${pstyle("Heading1", "heading 1", '<w:keepNext/><w:spacing w:before="240" w:after="60"/><w:outlineLvl w:val="0"/>', `<w:b/><w:bCs/><w:color w:val="16305C"/>${sz(32)}`)}
-${pstyle("Heading2", "heading 2", '<w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="2" w:color="B8924A"/></w:pBdr><w:spacing w:before="280" w:after="100"/><w:outlineLvl w:val="1"/>', `<w:b/><w:bCs/><w:color w:val="8A6A2E"/>${sz(26)}`)}
-${pstyle("Heading3", "heading 3", '<w:keepNext/><w:spacing w:before="200" w:after="60"/><w:outlineLvl w:val="2"/>', `<w:b/><w:bCs/><w:color w:val="16305C"/>${sz(24)}`)}
-${pstyle("PointTitle", "Point title", '<w:keepNext/><w:spacing w:before="120" w:after="20"/>', `<w:b/><w:bCs/>${sz(23)}`)}
-${pstyle("Meta", "Meta", '<w:spacing w:after="160"/>', `<w:color w:val="6C6862"/>${sz(19)}`)}
-${pstyle("Daf", "Daf", '<w:keepNext/><w:spacing w:after="40"/>', `<w:b/><w:bCs/><w:color w:val="8A6A2E"/>${sz(26)}`)}
-${pstyle("Part", "Part of the notebook", '<w:pageBreakBefore/><w:spacing w:before="5600" w:after="0"/><w:jc w:val="center"/><w:outlineLvl w:val="0"/>', `<w:b/><w:bCs/><w:color w:val="16305C"/>${sz(72)}`)}
-${pstyle("TocPart", "Contents part", '<w:keepNext/><w:spacing w:before="280" w:after="0"/>', `<w:b/><w:bCs/><w:color w:val="8A6A2E"/>${sz(26)}`)}
-${pstyle("Source", "Source", '<w:keepNext/><w:spacing w:before="120" w:after="0"/>', `${font("Calibri", "David")}<w:b/><w:bCs/>${sz(26)}`)}
-${pstyle("SourcePara", "Sources paragraph", '<w:spacing w:before="60" w:after="160" w:line="320" w:lineRule="auto"/><w:jc w:val="both"/>', `${font("Calibri", "David")}${sz(24)}`)}
-${pstyle("SourceNote", "Source note", '<w:spacing w:after="80"/>', `<w:color w:val="6C6862"/>${sz(19)}`)}
-${pstyle("TocEntry", "Contents entry", '<w:keepNext/><w:spacing w:before="140" w:after="0"/><w:ind w:left="360" w:hanging="360"/>', `<w:b/><w:bCs/>${sz(24)}`)}
-${pstyle("TocSub", "Contents detail", '<w:spacing w:after="40"/><w:ind w:left="360"/>', `<w:color w:val="6C6862"/>${sz(18)}`)}
-<w:style w:type="character" w:styleId="TocLink"><w:name w:val="Contents link"/><w:rPr><w:color w:val="16305C"/></w:rPr></w:style>
-<w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="16305C"/><w:u w:val="single"/></w:rPr></w:style>
-<w:style w:type="character" w:styleId="Time"><w:name w:val="Time"/><w:rPr><w:color w:val="8A867E"/>${sz(18)}</w:rPr></w:style>
-</w:styles>`;
+  // [style, paragraph, latin font, Hebrew size, latin size, colour, bold, italic]: sizes in half
+  // points, 1.4 for each of the site's px; Hebrew a little larger than the English, as there
+  const HEB = "Frank Ruhl Libre", SANS = "Inter", SERIF = "Georgia";
+  const sp = (before, after, line = 0) => `<w:spacing w:before="${before}" w:after="${after}"${line ? ` w:line="${line}" w:lineRule="auto"` : ""}/>`;
+  const st = (id, ppr, font, he, en, color = INK, b = 0, i = 0, level = -1) =>
+    `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${{ Heading1: "heading 1", Heading2: "heading 2" }[id] || id}"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr>${ppr}${level >= 0 ? `<w:outlineLvl w:val="${level}"/>` : ""}</w:pPr>` +
+    `<w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}" w:cs="${HEB}"/>${b ? "<w:b/><w:bCs/>" : ""}${i ? "<w:i/><w:iCs/>" : ""}<w:color w:val="${color}"/><w:sz w:val="${en}"/><w:szCs w:val="${he}"/></w:rPr></w:style>`;
+  const ch = (id, rpr) => `<w:style w:type="character" w:styleId="${id}"><w:name w:val="${id}"/><w:rPr>${rpr}</w:rPr></w:style>`;
+  const shade = (c) => `<w:shd w:val="clear" w:color="auto" w:fill="${c}"/>`;
+  const J = '<w:jc w:val="both"/>', C = '<w:jc w:val="center"/>', K = "<w:keepNext/>";
+  const styles = `${XML}<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${SANS}" w:hAnsi="${SANS}" w:cs="${HEB}"/><w:color w:val="${INK}"/><w:sz w:val="21"/><w:szCs w:val="23"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr>${sp(0, 110, 336)}</w:pPr></w:pPrDefault></w:docDefaults>
+<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>` +
+    st("Title", sp(0, 40, 280), HEB, 48, 48, NAVY, 1) +
+    st("Meta", sp(0, 200, 280), SANS, 20, 18, MUTED) +
+    st("Contents", K + `<w:pBdr><w:bottom w:val="single" w:sz="12" w:space="4" w:color="${TAB.gold[0]}"/></w:pBdr>` + sp(300, 120, 280), HEB, 31, 31, NAVY, 1) +
+    st("TocPart", K + sp(260, 0, 280), HEB, 30, 30, TAB.gold[2], 1) +
+    st("TocEntry", K + '<w:tabs><w:tab w:val="left" w:pos="480"/></w:tabs>' + sp(120, 0, 280) + '<w:ind w:left="480" w:hanging="480"/>', HEB, 26, 26, NAVY, 1) +
+    st("TocSub", sp(0, 40, 280) + '<w:ind w:left="480"/>', SANS, 20, 18, MUTED) +
+    st("Part", "<w:pageBreakBefore/>" + sp(5600, 0, 280) + C, HEB, 84, 84, NAVY, 1, 0, 0) +
+    st("Heading1", K + sp(120, 40, 280), HEB, 42, 42, NAVY, 1, 0, 0) +
+    st("Heading2", K + sp(60, 120, 280), SANS, 22, 20, INK, 1, 0, 1) +
+    st("EssayShiur", K + sp(100, 60, 280) + C, SANS, 20, 18, MUTED) +
+    st("EssayTitle", K + sp(0, 80, 290) + C, SERIF, 44, 42, INK, 1, 0, 0) +
+    st("Daf", K + sp(0, 100, 290) + C, SERIF, 25, 24, TAB.gold[2], 1) +
+    st("EssaySub", K + sp(0, 340, 320) + C, SERIF, 25, 24, "4B4948", 0, 1) +
+    st("EssayHead", K + sp(400, 110, 300), SERIF, 28, 27, TAB.gold[2], 1, 0, 1) +
+    st("EssayText", sp(0, 190, 372) + J, SERIF, 25, 24) +
+    st("EssayQuote", shade(TAB.gold[1]) + sp(80, 260, 380) + '<w:ind w:left="180" w:right="180"/>', SERIF, 28, 24) +
+    st("NotesHead", K + `<w:pBdr><w:top w:val="single" w:sz="4" w:space="12" w:color="D2D2D1"/></w:pBdr>` + sp(400, 80, 300), SERIF, 24, 22, TAB.gold[2], 1) +
+    st("EssayNotes", sp(0, 160, 330) + J, SERIF, 22, 20) +
+    st("SumSection", K + `<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="4" w:color="${LINE}"/></w:pBdr>` + sp(240, 120, 300), SANS, 25, 22, NAVY, 1, 0, 1) +
+    st("SumItem", K + sp(160, 40, 320), SANS, 23, 21, INK, 1, 0, 2) +
+    st("SumText", sp(0, 110, 350), SANS, 23, 21) +
+    st("NoteHead", K + sp(280, 90, 300), SANS, 25, 22, TAB.teal[2], 1, 0, 1) +
+    st("Note", sp(0, 70, 340) + '<w:ind w:left="280" w:hanging="200"/>', SANS, 23, 21) +
+    st("Source", `<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="3" w:color="${LINE}"/></w:pBdr>` + sp(50, 50, 290), SANS, 20, 18, INK) +
+    st("Transcript", '<w:tabs><w:tab w:val="left" w:pos="820"/></w:tabs>' + sp(0, 170, 350) + '<w:ind w:left="820" w:hanging="820"/>', SANS, 23, 21) +
+    ch("Time", `<w:rFonts w:ascii="${SANS}" w:hAnsi="${SANS}"/><w:b w:val="0"/><w:bCs w:val="0"/><w:color w:val="${ORANGE}"/><w:sz w:val="17"/><w:szCs w:val="17"/>${shade(ORANGE_SOFT)}`) +
+    ch("Mark", `<w:b/><w:bCs/><w:color w:val="${TAB.gold[2]}"/><w:vertAlign w:val="superscript"/>`) +
+    ch("SourceNo", `<w:b/><w:color w:val="${TAB.green[2]}"/><w:sz w:val="16"/>${shade(TAB.green[1])}`) +
+    ch("Cited", `<w:b/><w:bCs/><w:color w:val="${INK}"/><w:sz w:val="24"/><w:szCs w:val="24"/>`) +
+    ch("CitedLink", `<w:b/><w:bCs/><w:color w:val="${NAVY}"/><w:sz w:val="24"/><w:szCs w:val="24"/>`) + "</w:styles>";
 
+  // the site's fonts go in the file (Georgia is on every computer with Word)
+  const hex = (n) => n.toString(16).toUpperCase().padStart(2, "0");
+  const fonts = [], fontRels = [];
+  for (const [family, files] of [[SANS, ["Sans-400", "Sans-700"]], [HEB, ["Heb-400", "Heb-700"]]]) {
+    const tags = [];
+    for (let i = 0; i < files.length; i++) {
+      // embedded fonts are stored with their first 32 bytes mixed with a key
+      const data = (await fontBytes(files[i])).slice(), key = crypto.getRandomValues(new Uint8Array(16));
+      for (let b = 0; b < 32; b++) data[b] ^= key[15 - (b % 16)];
+      const h = [...key].map(hex).join(""), id = "rIdF" + (fontRels.length + 1);
+      media[`word/fonts/font${fontRels.length + 1}.odttf`] = data;
+      tags.push(`<w:${i ? "embedBold" : "embedRegular"} r:id="${id}" w:fontKey="{${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}}"/>`);
+      fontRels.push(`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/font" Target="fonts/font${fontRels.length + 1}.odttf"/>`);
+    }
+    fonts.push(`<w:font w:name="${family}">${tags.join("")}</w:font>`);
+  }
+
+  const REL = `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`, T = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/", CT = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
   const files = {
-    "[Content_Types].xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`,
-    "_rels/.rels": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`,
-    "word/_rels/document.xml.rels": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${rels.join("")}</Relationships>`,
+    "[Content_Types].xml": `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/>` +
+      ["document:document.main", "styles:styles", "fontTable:fontTable", "settings:settings"].map((x) => { const [f, t] = x.split(":"); return `<Override PartName="/word/${f}.xml" ContentType="${CT}${t}+xml"/>`; }).join("") + "</Types>",
+    "_rels/.rels": `${XML}${REL}<Relationship Id="rId1" Type="${T}officeDocument" Target="word/document.xml"/></Relationships>`,
+    "word/_rels/document.xml.rels": `${XML}${REL}${["styles", "fontTable", "settings"].map((x) => `<Relationship Id="rId_${x}" Type="${T}${x}" Target="${x}.xml"/>`).join("")}${rels.join("")}</Relationships>`,
     "word/document.xml": document,
     "word/styles.xml": styles,
+    "word/settings.xml": `${XML}<w:settings ${W}><w:embedTrueTypeFonts/></w:settings>`,
+    "word/fontTable.xml": `${XML}<w:fonts ${W} ${R}>${fonts.join("")}</w:fonts>`,
+    "word/_rels/fontTable.xml.rels": `${XML}${REL}${fontRels.join("")}</Relationships>`,
     ...media,
   };
   return new File([zip(files)], safeName(doc.title) + ".docx",
@@ -412,250 +343,6 @@ function zip(files) {
   end.setUint32(0, 0x06054b50, true); end.setUint16(8, count, true); end.setUint16(10, count, true);
   end.setUint32(12, cenSize, true); end.setUint32(16, offset, true);
   return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: "application/zip" });
-}
-
-// ------------------------------------------------------------------ pdf
-
-let pdfReady = null;
-function loadScript(src) {
-  return new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = src; s.onload = resolve; s.onerror = () => reject(new Error("Could not load " + src));
-    document.head.appendChild(s);
-  });
-}
-async function fontB64(url) {
-  const buf = new Uint8Array(await (await fetch(url)).arrayBuffer());
-  let bin = "";
-  for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
-  return btoa(bin);
-}
-// Loads jsPDF and the fonts once (started early so a Send click stays fast).
-export function preloadPdf() {
-  if (!pdfReady) {
-    pdfReady = (async () => {
-      if (!window.jspdf) await loadScript("vendor/jspdf.umd.min.js");
-      const [reg, bold] = await Promise.all([fontB64("fonts/Alef-Regular.ttf"), fontB64("fonts/Alef-Bold.ttf")]);
-      return { jsPDF: window.jspdf.jsPDF, reg, bold };
-    })().catch((e) => { pdfReady = null; throw e; });
-  }
-  return pdfReady;
-}
-
-const NAVY = [22, 48, 92], GOLD = [138, 106, 46], INK = [30, 28, 26], MUTED = [108, 104, 98];
-const PDF_STYLE = {
-  title: { size: 20, bold: true, color: NAVY, after: 4 },
-  h1: { size: 16, bold: true, color: NAVY, before: 6, after: 2 },
-  h2: { size: 12.5, bold: true, color: GOLD, before: 12, after: 4, rule: true },
-  h3: { size: 11.5, bold: true, color: NAVY, before: 8, after: 2 },
-  pt: { size: 10.5, bold: true, color: INK, before: 4, after: 0 },
-  p: { size: 10.5, color: INK, after: 5 },
-  meta: { size: 9, color: MUTED, after: 8 },
-  why: { size: 9.5, color: MUTED, after: 4 },
-  src: { size: 12, bold: true, color: INK, before: 5 },
-  note: { size: 9, color: MUTED, after: 3 },
-  daf: { size: 12, bold: true, color: GOLD, after: 2 },
-  srcpara: { size: 11.5, color: INK, before: 2, after: 10 },
-};
-
-// ---- right-to-left text in the PDF
-// jsPDF's own reordering mirrors no brackets and misplaces quotes, so each line is put in
-// visual (left-to-right drawing) order here and drawn as is. Hebrew runs (splitMixed keeps
-// their brackets and quotes whole) are reversed with brackets mirrored; numbers and English
-// inside them keep their order.
-const MIRROR = { "(": ")", ")": "(", "[": "]", "]": "[", "{": "}", "}": "{", "<": ">", ">": "<", "“": "”", "”": "“", "«": "»", "»": "«" };
-const LTR_ATOM = /[A-Za-z0-9](?:[A-Za-z0-9.,:'’\-]|\s(?=[A-Za-z0-9]))*/g;
-function reverseRtl(text) {
-  const parts = [];
-  let at = 0;
-  for (const m of text.matchAll(LTR_ATOM)) {
-    for (const ch of text.slice(at, m.index)) parts.push(MIRROR[ch] || ch);
-    parts.push(m[0]);
-    at = m.index + m[0].length;
-  }
-  for (const ch of text.slice(at)) parts.push(MIRROR[ch] || ch);
-  return parts.reverse().join("");
-}
-// a logical line -> the string to draw from left to right
-function visualLine(line, rtl) {
-  if (!/[֐-׿]/.test(line)) return line;
-  if (rtl) return reverseRtl(line);
-  return splitMixed(line).map((r) => (r.heb ? reverseRtl(r.text) : r.text)).join("");
-}
-const VISUAL = { isInputVisual: true, isOutputVisual: true, isInputRtl: false, isOutputRtl: false };
-
-// emoji at the start of a paragraph (with its variation selector / joiners), and any emoji
-const LEAD_EMOJI = /^\s*(?:(?:\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}])(?:\uFE0F|\u200D|\p{Extended_Pictographic})*\s*)+/u;
-const noEmojiKeep = (t) => String(t || "").replace(/(?:\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}])(?:\uFE0F|\u200D|\p{Extended_Pictographic})*\s?/gu, "");
-
-// An emoji as a PNG, drawn with the device's own colour emoji font (cached).
-const emojiCache = new Map();
-function emojiImage(e) {
-  if (emojiCache.has(e)) return emojiCache.get(e);
-  let url = null;
-  try {
-    const c = document.createElement("canvas");
-    c.width = c.height = 72;
-    const ctx = c.getContext("2d");
-    ctx.font = '60px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif';
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(e, 36, 40);
-    url = c.toDataURL("image/png");
-  } catch {}
-  emojiCache.set(e, url);
-  return url;
-}
-
-export async function makePdf(doc) {
-  const { jsPDF, reg, bold } = await preloadPdf();
-  const pdf = new jsPDF({ unit: "pt", format: "a4" });
-  pdf.addFileToVFS("Alef-Regular.ttf", reg); pdf.addFont("Alef-Regular.ttf", "Alef", "normal");
-  pdf.addFileToVFS("Alef-Bold.ttf", bold); pdf.addFont("Alef-Bold.ttf", "Alef", "bold");
-  pdf.setProperties({ title: doc.title });
-  const W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight();
-  const M = 54, width = W - 2 * M;
-  let y = M;
-
-  function write(text, st, opt = {}) {
-    pdf.setFont("Alef", st.bold ? "bold" : "normal");
-    pdf.setFontSize(st.size);
-    pdf.setTextColor(...st.color);
-    const lh = st.size * 1.5;
-    if (y > M) y += st.before || 0;
-    const indent = opt.indent || 0;
-    // The PDF font has no emoji: one at the start of a paragraph (the notes' ❓ 📜 💡…) is
-    // drawn as a small picture, with the text hanging beside it; any others are left out.
-    const lead = String(text).match(LEAD_EMOJI);
-    const icon = lead ? lead[0].trim() : "";
-    text = noEmojiKeep(lead ? String(text).slice(lead[0].length) : text);
-    const iw = icon ? st.size * 1.45 : 0;
-    const rtl = opt.rtl != null ? opt.rtl : isRtl(text);
-    const lines = pdf.splitTextToSize(String(text), width - indent - iw);
-    lines.forEach((line, i) => {
-      if (y + lh > H - M) { pdf.addPage(); y = M; }
-      const w = pdf.getTextWidth(line);
-      const x = rtl ? W - M - iw - w : M + indent + iw;
-      if (i === 0 && icon) {
-        const img = emojiImage(icon);
-        const sz = st.size * 1.1;
-        if (img) pdf.addImage(img, "PNG", rtl ? W - M - sz : M + indent, y + (st.size * 1.2 - sz) / 2 + 1, sz, sz, undefined, "FAST");
-      }
-      pdf.text(visualLine(line, rtl), x, y + st.size, VISUAL);
-      if (opt.url) pdf.link(x, y, w, lh, { url: opt.url });
-      if (i === 0 && opt.ts) {
-        pdf.setFontSize(8); pdf.setTextColor(...MUTED);
-        pdf.text(opt.ts, M, y + st.size, VISUAL);
-        pdf.setFontSize(st.size); pdf.setTextColor(...st.color);
-      }
-      y += lh;
-    });
-    if (st.rule) {
-      pdf.setDrawColor(184, 146, 74); pdf.setLineWidth(0.6);
-      pdf.line(M, y + 1, W - M, y + 1);
-      y += 4;
-    }
-    y += st.after || 0;
-  }
-
-  // Contents: the entries are laid out first, so the right number of pages is kept
-  // free at the front; they are drawn at the end, once each shiur's page is known.
-  const toc = doc.blocks.find((b) => b.k === "toc");
-  const tocPlan = [];        // [{ page, y, entry, lines, i }]
-  const startPage = [];      // shiur index -> page number
-  if (toc) {
-    write(toc.title, PDF_STYLE.title);
-    write(toc.sub, PDF_STYLE.meta);
-    write("Contents", PDF_STYLE.h2);
-    let page = 1, ty = y + 4;  // the list starts right under the heading
-    pdf.setFont("Alef", "bold"); pdf.setFontSize(12.5);
-    toc.entries.forEach((e, i) => {
-      const lines = pdf.splitTextToSize(e.part ? e.title : `${e.n}.  ${e.title}`, width - 50);
-      if (e.part && ty > M) ty += 8;
-      const h = lines.length * 18 + (e.sub || e.daf ? 14 : 0) + 10;
-      // a part's name stays with its first entry
-      if (ty + h + (e.part ? 42 : 0) > H - M) { page++; ty = M; }
-      tocPlan.push({ page, y: ty, entry: e, lines, i });
-      ty += h;
-    });
-    for (let p = 0; p < page; p++) pdf.addPage();
-    y = M;
-  }
-
-  for (const b of doc.blocks) {
-    if (b.k === "toc") continue;
-    if (b.k === "break") { if (y > M) { pdf.addPage(); y = M; } continue; }
-    if (b.k === "section") {
-      // a page of its own, with only the part's name
-      if (y > M) pdf.addPage();
-      startPage[b.anchor] = pdf.getNumberOfPages();
-      pdf.setFont("Alef", "bold"); pdf.setFontSize(36); pdf.setTextColor(...NAVY);
-      const t = visualLine(b.text, isRtl(b.text));
-      pdf.text(t, (W - pdf.getTextWidth(t)) / 2, H / 2 - 10, VISUAL);
-      y = H;   // whatever comes next starts a new page
-      continue;
-    }
-    if (b.k === "sep") {
-      // the next shiur goes on this page if its title and a few lines fit, else on a new one
-      if (y > H - M - 140) { pdf.addPage(); y = M; continue; }
-      y += 22;
-      pdf.setDrawColor(184, 146, 74); pdf.setLineWidth(1.2);
-      pdf.line(M, y, W - M, y);
-      y += 14;
-      continue;
-    }
-    if (b.anchor != null) startPage[b.anchor] = pdf.getNumberOfPages();
-    if (b.k === "srcpara") { write(b.text, PDF_STYLE.srcpara, { rtl: true }); continue; }
-    if (b.k === "img") {
-      // as wide as the text; a slice that doesn't fit what is left of the page starts a new one
-      const w = width, h = b.h * width / b.w;
-      if (y + h > H - M && y > M) { pdf.addPage(); y = M; }
-      pdf.addImage(b.bytes, "JPEG", M, y + 2, w, h, undefined, "FAST");
-      y += h + 10;
-      continue;
-    }
-    if (b.k === "src") {
-      write(b.text, PDF_STYLE.src, { rtl: true });
-      if (b.ref) write(b.ref, { ...PDF_STYLE.note, color: NAVY, after: 0 }, { url: b.url, rtl: false });
-      if (b.note) write(b.note, PDF_STYLE.note, { rtl: false });
-      continue;
-    }
-    if (b.ts) { write(b.text, PDF_STYLE.p, { indent: 40, ts: b.ts, rtl: b.rtl }); continue; }
-    for (const line of String(b.text || "").split("\n")) write(line, PDF_STYLE[b.k] || PDF_STYLE.p, { rtl: b.rtl });
-  }
-
-  if (toc) {
-    for (const t of tocPlan) {
-      pdf.setPage(t.page);
-      const page = String(startPage[t.i] || "");
-      pdf.setFont("Alef", "bold"); pdf.setFontSize(12.5); pdf.setTextColor(...(t.entry.part ? GOLD : NAVY));
-      t.lines.forEach((line, k) => pdf.text(visualLine(line, false), M, t.y + 13 + k * 18, VISUAL));
-      // dotted leader to the page number
-      const lastY = t.y + 13 + (t.lines.length - 1) * 18;
-      const endX = M + pdf.getTextWidth(t.lines[t.lines.length - 1]) + 6;
-      pdf.setFont("Alef", "normal"); pdf.setTextColor(...MUTED);
-      const pw = pdf.getTextWidth(page);
-      const dots = Math.floor((W - M - pw - 8 - endX) / pdf.getTextWidth(" ."));
-      if (dots > 1) pdf.text(" .".repeat(dots), endX, lastY);
-      pdf.setTextColor(...INK);
-      pdf.text(page, W - M - pw, lastY);
-      if (t.entry.sub || t.entry.daf) {
-        // the daf first, right to left on its own so "צ. – צ:" keeps its order
-        const sub = [t.entry.daf && visualLine(t.entry.daf, true), t.entry.sub && visualLine(t.entry.sub, false)].filter(Boolean).join("  ·  ");
-        pdf.setFontSize(9); pdf.setTextColor(...MUTED);
-        pdf.text(sub, M + 22, lastY + 14, VISUAL);
-      }
-      const h = t.lines.length * 18 + (t.entry.sub || t.entry.daf ? 14 : 0);
-      if (startPage[t.i]) pdf.link(M, t.y, width, h, { pageNumber: startPage[t.i] });
-    }
-  }
-
-  const n = pdf.getNumberOfPages();
-  pdf.setFont("Alef", "normal"); pdf.setFontSize(8); pdf.setTextColor(...MUTED);
-  for (let i = 1; i <= n; i++) {
-    pdf.setPage(i);
-    pdf.text(`${i} / ${n}`, W / 2, H - 26, { align: "center" });
-  }
-  return new File([pdf.output("blob")], safeName(doc.title) + ".pdf", { type: "application/pdf" });
 }
 
 // ---------------------------------------------------------- download / send

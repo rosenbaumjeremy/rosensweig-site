@@ -9,7 +9,7 @@ import { TYPES, layers } from "./chart.js";
 
 const CW = 900;          // drawing width in CSS pixels (scaled to the page width)
 const SCALE = 2;         // pixels per CSS pixel, for sharp text
-const FONT = "ExportAlef, Alef, Arial, sans-serif";
+const FONT = "ExportSans, FrankRuhl, Arial, sans-serif";   // the site's
 
 const C = {
   ink: "#1e1c1a", muted: "#6c6862", line: "#e2ded6", card: "#ffffff",
@@ -28,9 +28,9 @@ let fontsReady = null;
 function loadFonts() {
   if (!fontsReady) {
     fontsReady = Promise.all([
-      new FontFace("ExportAlef", "url(fonts/Alef-Regular.ttf)", { weight: "400" }),
-      new FontFace("ExportAlef", "url(fonts/Alef-Bold.ttf)", { weight: "700" }),
-    ].map((f) => f.load().then((ok) => document.fonts.add(ok)))).catch(() => {});
+      new FontFace("ExportSans", "url(fonts/nb/Sans-400.ttf)", { weight: "400" }),
+      new FontFace("ExportSans", "url(fonts/nb/Sans-700.ttf)", { weight: "700" }),
+    ].map((f) => f.load().then((ok) => document.fonts.add(ok))).concat([400, 700].map((w) => document.fonts.load(w + ' 16px FrankRuhl', 'א')))).catch(() => {});
   }
   return fontsReady;
 }
