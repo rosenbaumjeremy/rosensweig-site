@@ -1,3 +1,4 @@
+import { hebrewTitle } from "./essay.js";
 // Export: one or more shiurim -> Word (.docx) or PDF, then download or send.
 //
 // Both formats are built from the same simple document model:
@@ -128,7 +129,7 @@ function essayBlocks(md, blocks) {
     let m;
     if ((m = l.match(/^\[\^(\d+)\]:\s*(.*)$/))) { flush(); notes.push(`${m[1]}. ${plain(m[2])}`); return; }
     if (!l.trim()) return flush();
-    if ((m = l.match(/^#\s+(.*)/))) { flush(); blocks.push({ k: "h3", text: plain(m[1]) }); return; }
+    if ((m = l.match(/^#\s+(.*)/))) { flush(); blocks.push({ k: "h3", text: hebrewTitle(plain(m[1])), rtl: true }); return; }
     if ((m = l.match(/^##\s+(.*)/))) { flush(); blocks.push({ k: "pt", text: plain(m[1]) }); return; }
     if ((m = l.match(/^\*([^*].*)\*$/)) && i < 4) { flush(); blocks.push({ k: "why", text: plain(m[1]) }); return; }
     if ((m = l.match(/^>\s?(.*)/))) { flush(); blocks.push({ k: "p", text: plain(m[1]), rtl: isRtl(m[1]) }); return; }

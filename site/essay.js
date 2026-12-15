@@ -93,6 +93,19 @@ function inline(parent, text, notes) {
   if (at < text.length) appendMixed(parent, text.slice(at));
 }
 
+// An essay's title is Hebrew only: the Hebrew phrase before the colon ("וכתב לה ספר כריתות:
+// עדי חתימה… and the Nature of…" → "וכתב לה ספר כריתות"), or the Hebrew words before the English.
+export function hebrewTitle(t) {
+  t = String(t || "").trim();
+  if (!/[A-Za-z]/.test(t)) return t;
+  const pre = t.split(/:\s/)[0];
+  if (/[\u05D0-\u05EA]/.test(pre) && !/[A-Za-z]/.test(pre)) return pre.trim();
+  const lead = (t.match(/^[^A-Za-z]*/) || [""])[0].replace(/[\s:,;–-]+$/, "").replace(/\s+(and|the|of)$/i, "").trim();
+  if (/[\u05D0-\u05EA]/.test(lead)) return lead;
+  const runs = t.match(/[\u0590-\u05FF][\u0590-\u05FF\s״׳"'־-]*/g) || [];
+  return runs.sort((a, b) => b.length - a.length)[0]?.trim() || t;
+}
+
 export function essayView(md) {
   const lines = md.replace(/\r/g, "").split("\n");
   const notes = new Map();
@@ -131,7 +144,7 @@ export function essayView(md) {
     flushQuote();
     if (!l.trim()) { flush(); continue; }
     let m;
-    if ((m = l.match(/^#\s+(.*)/))) { flush(); const h = el("h2", "es-title"); inline(h, m[1], notes); art.appendChild(h); continue; }
+    if ((m = l.match(/^#\s+(.*)/))) { flush(); const h = el("h2", "es-title"); h.dir = "rtl"; inline(h, hebrewTitle(m[1]), notes); art.appendChild(h); continue; }
     if ((m = l.match(/^##\s+(.*)/))) { flush(); const h = el("h3", "es-head"); inline(h, m[1], notes); art.appendChild(h); continue; }
     if (first && (m = l.match(/^\*([^*].*)\*$/)) && art.children.length === 1) { flush(); const s = el("p", "es-sub"); inline(s, m[1], notes); art.appendChild(s); continue; }
     para.push(l);
