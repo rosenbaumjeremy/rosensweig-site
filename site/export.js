@@ -1,9 +1,10 @@
-import { hebrewTitle } from "./essay.js";
+import { essayHead } from "./essay.js";
 // Export: one or more shiurim -> Word (.docx) or PDF, then download or send.
 //
 // Both formats are built from the same simple document model:
 //   { title, blocks: [{ k, text, ... }] }
-//   k = "title" | "h1" | "h2" | "p" | "meta" | "src" | "break" | "sep" (a rule and some space)
+//   k = "title" | "h1" | "h2" | "p" | "meta" | "daf" | "src" | "break" | "sep" (a rule and some space)
+//       | "section" (a page with only the name of a part of the notebook)
 // Word files are written by hand (a few XML parts in a zip, no library).
 // PDFs use jsPDF (site/vendor) with the Alef font, which has Hebrew and Latin;
 // jsPDF's bidi engine puts Hebrew runs in visual order line by line.
@@ -17,108 +18,139 @@ import { chartPictures } from "./chartimg.js";
 
 // shiurim: [{ title, saved_at, duration, model, summary, talmid, mekorot, chart, segments }]
 // include: { summary, talmid, chart, chartPlace ("each" | "appendix"), sources, transcript }
+//
+// A notebook with one kind of material runs shiur after shiur. With several kinds it is in
+// parts (all the essays, then all the summaries…), each opened by a page that only says
+// "Essays", "Summaries", "Notes"…. The מראה מקומות, and the flow charts placed "after each
+// shiur", go with the summaries (or with the first other part there is).
+const PARTS = { essay: "Essays", summary: "Summaries", talmid: "Notes", transcript: "Transcripts", chart: "Flow Charts", sources: "מראה מקומות" };
 export function buildDoc(shiurim, include, docTitle) {
   const blocks = [];
   const many = shiurim.length > 1;
   // in a notebook the visual summaries can go after each shiur or all together at the end
   const appendix = many && include.chart && include.chartPlace === "appendix";
-  if (many) {
-    // front page: a table of contents (page numbers are filled in by the PDF writer)
-    const what = [include.essay && "essays", include.summary && "summaries", include.talmid && "תלמיד מובהק", include.chart && "visual summaries", include.sources && "מראה מקומות", include.transcript && "transcripts"]
-      .filter(Boolean).join(" · ");
-    blocks.push({
-      k: "toc", title: docTitle,
-      sub: `${shiurim.length} shiurim · ${what} · ${formatDate(new Date().toISOString())}`,
-      entries: shiurim.map((s) => ({
-        title: s.title || "Shiur",
-        sub: [formatDate(s.saved_at), s.duration ? formatTs(s.duration) : "",
-          s.mekorot && s.mekorot.length ? `${s.mekorot.length} מקורות` : ""].filter(Boolean).join(" · "),
-      })).concat(appendix ? [{ title: "Appendix: Visual summaries", sub: "" }] : []),
-    });
-  }
-  shiurim.forEach((s, i) => {
-    // in a notebook the shiurim run on: only the first starts a new page (after the
-    // contents); the others follow under a rule, to keep the page count down
-    if (many) blocks.push({ k: i === 0 ? "break" : "sep" });
-    blocks.push({ k: many ? "h1" : "title", text: s.title || "Shiur", anchor: many ? i : undefined });
-    const bits = [];
-    if (s.saved_at) bits.push(formatDate(s.saved_at));
-    if (s.duration) bits.push(formatTs(s.duration));
-    blocks.push({ k: "meta", text: bits.join(" · ") });
+  const main = ["essay", "summary", "talmid", "transcript"].filter((k) => include[k]);
+  const extra = [include.chart && !appendix && "chart", include.sources && "sources"].filter(Boolean);
+  const host = ["summary", "talmid", "transcript", "essay"].find((k) => include[k]);
 
+  if (!many) {
+    const s = shiurim[0] || {};
+    if (main.length === 1 && include.essay && s.essay) essayTop(s, blocks, { k: "title" });
+    else {
+      blocks.push({ k: "title", text: s.title || "Shiur" });
+      blocks.push({ k: "meta", text: shiurBits(s) });
+      if (include.essay && s.essay) essayTop(s, blocks, { k: "h3" }, false);
+    }
     if (include.essay) {
-      blocks.push({ k: "h2", text: "Essay" });
       if (s.essay) essayBlocks(s.essay, blocks);
       else blocks.push({ k: "meta", text: "No essay yet." });
     }
-    if (include.summary) {
-      blocks.push({ k: "h2", text: "Summary" });
-      if (s.summary) {
-        for (const sec of parseSummary(s.summary)) {
-          blocks.push({ k: "h3", text: sec.title });
-          for (const p of sec.paras) blocks.push({ k: "p", text: p });
-          for (const it of sec.items) {
-            if (!it.guessed) blocks.push({ k: "pt", text: it.title });
-            for (const p of it.guessed ? it.full : it.paras) blocks.push({ k: "p", text: p });
-          }
-        }
-      } else blocks.push({ k: "meta", text: "No summary yet." });
+    for (const k of ["summary", "talmid", "chart", "sources", "transcript"]) if (include[k]) MATERIAL[k](s, blocks, { many });
+    return { title: s.title || docTitle, blocks };
+  }
+
+  // the parts: [{ name, kinds }], the first kind being the one the part is called by
+  const parts = main.map((k) => ({ name: PARTS[k], kinds: k === host ? [k, ...extra] : [k] }));
+  if (!main.length && extra.length) parts.push({ name: PARTS[extra[0]], kinds: extra });
+  if (appendix) parts.push({ name: PARTS.chart, kinds: ["chart"] });
+  const divided = parts.length > 1;
+
+  // front page: a table of contents (page numbers are filled in by the PDF writer)
+  const what = [include.essay && "essays", include.summary && "summaries", include.talmid && "תלמיד מובהק", include.chart && "flow charts", include.sources && "מראה מקומות", include.transcript && "transcripts"]
+    .filter(Boolean).join(" · ");
+  const entries = [];
+  blocks.push({ k: "toc", title: docTitle, sub: `${shiurim.length} shiurim · ${what} · ${formatDate(new Date().toISOString())}`, entries });
+
+  for (const part of parts) {
+    if (divided) {
+      blocks.push({ k: "section", text: part.name, anchor: entries.length });
+      entries.push({ title: part.name, part: true });
     }
-    if (include.talmid) {
-      blocks.push({ k: "h2", text: "תלמיד מובהק" });
-      if (s.talmid) {
-        // every note follows the language of the notes as a whole (an English note full of
-        // Hebrew words still reads left to right)
-        const rtl = isRtl(s.talmid);
-        for (const sec of parseTalmidText(s.talmid)) {
-          if (sec.title) blocks.push({ k: "h3", text: sec.title, rtl });
-          for (const p of sec.points) blocks.push({ k: "p", ts: p.time != null ? formatTs(p.time) : undefined, text: p.text, rtl });
-        }
-      } else blocks.push({ k: "meta", text: "No תלמיד מובהק notes yet." });
-    }
-    if (include.chart && !appendix) {
-      blocks.push({ k: "h2", text: "Visual summary" });
-      // drawn as pictures by prepareCharts() (text if that can't be done)
-      if (s.chart && s.chart.charts && s.chart.charts.length) blocks.push({ k: "charts", charts: s.chart.charts });
-      else blocks.push({ k: "meta", text: "No visual summary yet." });
-    }
-    if (include.sources && !many) {
-      blocks.push({ k: "h2", text: "מראה מקומות" });
-      if (s.mekorot && s.mekorot.length) {
-        s.mekorot.forEach((m, n) => blocks.push({
-          k: "src", text: `${n + 1}. ${m.cited}`,
-          ref: m.ref || "", url: m.ref ? sefariaUrl(m.ref) : "",
-          note: [m.note, m.time != null ? formatTs(m.time) : ""].filter(Boolean).join(" · "),
-        }));
-      } else blocks.push({ k: "meta", text: "No sources listed yet." });
-    }
-    if (include.transcript) {
-      blocks.push({ k: "h2", text: "Transcript" });
-      for (const seg of s.segments || []) {
-        blocks.push({ k: "p", ts: formatTs(seg.start), text: (seg.speaker ? seg.speaker + ": " : "") + seg.text });
-      }
-    }
-    // in a notebook the sources close each shiur as one running paragraph
-    if (include.sources && many) {
-      blocks.push({ k: "h2", text: "מראה מקומות" });
-      if (s.mekorot && s.mekorot.length) {
-        blocks.push({ k: "srcpara", text: s.mekorot.map((m, n) => `${n + 1}.\u00A0${m.cited}`).join("   •   ") });
-      } else blocks.push({ k: "meta", text: "No sources listed yet." });
-    }
-  });
-  if (appendix) {
-    blocks.push({ k: "break" });
-    blocks.push({ k: "h1", text: "Appendix: Visual summaries", anchor: shiurim.length });
     shiurim.forEach((s, i) => {
-      blocks.push({ k: "h2", text: `${i + 1}. ${s.title || "Shiur"}` });
-      if (s.chart && s.chart.charts && s.chart.charts.length) blocks.push({ k: "charts", charts: s.chart.charts });
-      else blocks.push({ k: "meta", text: "No visual summary yet." });
+      // the shiurim run on: only the first starts a new page (after the contents or the
+      // part's page); the others follow under a rule, to keep the page count down
+      blocks.push({ k: i === 0 ? "break" : "sep" });
+      const anchor = entries.length;
+      if (part.kinds[0] === "essay" && s.essay) {
+        const { title, daf } = essayHead(s.essay);
+        entries.push({ n: i + 1, title: title || s.title || "Shiur", daf, sub: s.title || "" });
+        essayTop(s, blocks, { k: "h1", anchor });
+        essayBlocks(s.essay, blocks);
+      } else {
+        entries.push({ n: i + 1, title: s.title || "Shiur", sub: [shiurBits(s), s.mekorot && s.mekorot.length ? `${s.mekorot.length} מקורות` : ""].filter(Boolean).join(" · ") });
+        blocks.push({ k: "h1", text: s.title || "Shiur", anchor });
+        blocks.push({ k: "meta", text: shiurBits(s) });
+        if (part.kinds[0] === "essay") blocks.push({ k: "meta", text: "No essay yet." });
+      }
+      part.kinds.forEach((k, n) => {
+        // the part's own page already says what it is
+        if (k !== "essay") MATERIAL[k](s, blocks, { many, head: !(divided && n === 0) });
+      });
     });
   }
-  return { title: many ? docTitle : (shiurim[0] && shiurim[0].title) || docTitle, blocks };
+  return { title: docTitle, blocks };
+}
+const shiurBits = (s) => [s.saved_at ? formatDate(s.saved_at) : "", s.duration ? formatTs(s.duration) : ""].filter(Boolean).join(" · ");
+
+// an essay's heading: its Hebrew title, the דף it is on, and which shiur it is
+function essayTop(s, blocks, h, withShiur = true) {
+  const { title, daf } = essayHead(s.essay);
+  blocks.push({ ...h, text: title || s.title || "Shiur", rtl: true });
+  if (daf) blocks.push({ k: "daf", text: daf, rtl: true });
+  if (withShiur && s.title) blocks.push({ k: "meta", text: s.title });
 }
 
-// The essay (site/data/essays/<id>.md) as blocks: its title and sections as headings, the
+// each kind of material of one shiur; head: false leaves out its heading
+const MATERIAL = {
+  summary(s, blocks, { head = true }) {
+    if (head) blocks.push({ k: "h2", text: "Summary" });
+    if (!s.summary) { blocks.push({ k: "meta", text: "No summary yet." }); return; }
+    for (const sec of parseSummary(s.summary)) {
+      blocks.push({ k: "h3", text: sec.title });
+      for (const p of sec.paras) blocks.push({ k: "p", text: p });
+      for (const it of sec.items) {
+        if (!it.guessed) blocks.push({ k: "pt", text: it.title });
+        for (const p of it.guessed ? it.full : it.paras) blocks.push({ k: "p", text: p });
+      }
+    }
+  },
+  talmid(s, blocks, { head = true }) {
+    if (head) blocks.push({ k: "h2", text: "תלמיד מובהק" });
+    if (!s.talmid) { blocks.push({ k: "meta", text: "No תלמיד מובהק notes yet." }); return; }
+    // every note follows the language of the notes as a whole (an English note full of
+    // Hebrew words still reads left to right)
+    const rtl = isRtl(s.talmid);
+    for (const sec of parseTalmidText(s.talmid)) {
+      if (sec.title) blocks.push({ k: "h3", text: sec.title, rtl });
+      for (const p of sec.points) blocks.push({ k: "p", ts: p.time != null ? formatTs(p.time) : undefined, text: p.text, rtl });
+    }
+  },
+  chart(s, blocks, { head = true }) {
+    if (head) blocks.push({ k: "h2", text: "Visual summary" });
+    // drawn as pictures by prepareCharts() (text if that can't be done)
+    if (s.chart && s.chart.charts && s.chart.charts.length) blocks.push({ k: "charts", charts: s.chart.charts });
+    else blocks.push({ k: "meta", text: "No visual summary yet." });
+  },
+  sources(s, blocks, { many, head = true }) {
+    if (head) blocks.push({ k: "h2", text: "מראה מקומות" });
+    if (!s.mekorot || !s.mekorot.length) { blocks.push({ k: "meta", text: "No sources listed yet." }); return; }
+    // in a notebook the sources close each shiur as one running paragraph
+    if (many) { blocks.push({ k: "srcpara", text: s.mekorot.map((m, n) => `${n + 1}.\u00A0${m.cited}`).join("   •   ") }); return; }
+    s.mekorot.forEach((m, n) => blocks.push({
+      k: "src", text: `${n + 1}. ${m.cited}`,
+      ref: m.ref || "", url: m.ref ? sefariaUrl(m.ref) : "",
+      note: [m.note, m.time != null ? formatTs(m.time) : ""].filter(Boolean).join(" · "),
+    }));
+  },
+  transcript(s, blocks, { head = true }) {
+    if (head) blocks.push({ k: "h2", text: "Transcript" });
+    for (const seg of s.segments || []) {
+      blocks.push({ k: "p", ts: formatTs(seg.start), text: (seg.speaker ? seg.speaker + ": " : "") + seg.text });
+    }
+  },
+};
+
+// The essay (site/data/essays/<id>.md) as blocks, after its heading (essayTop): its sections as headings, the
 // paragraphs, quotations in Hebrew, and its notes at the end. Footnote marks stay as [n].
 function essayBlocks(md, blocks) {
   const plain = (t) => t.replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\*([^*]+)\*/g, "$1").replace(/\[\^(\d+)\]/g, "[$1]").trim();
@@ -129,7 +161,7 @@ function essayBlocks(md, blocks) {
     let m;
     if ((m = l.match(/^\[\^(\d+)\]:\s*(.*)$/))) { flush(); notes.push(`${m[1]}. ${plain(m[2])}`); return; }
     if (!l.trim()) return flush();
-    if ((m = l.match(/^#\s+(.*)/))) { flush(); blocks.push({ k: "h3", text: hebrewTitle(plain(m[1])), rtl: true }); return; }
+    if (/^#\s/.test(l) || (i < 5 && /^דף:/.test(l))) return flush();
     if ((m = l.match(/^##\s+(.*)/))) { flush(); blocks.push({ k: "pt", text: plain(m[1]) }); return; }
     if ((m = l.match(/^\*([^*].*)\*$/)) && i < 4) { flush(); blocks.push({ k: "why", text: plain(m[1]) }); return; }
     if ((m = l.match(/^>\s?(.*)/))) { flush(); blocks.push({ k: "p", text: plain(m[1]), rtl: isRtl(m[1]) }); return; }
@@ -241,6 +273,10 @@ export function makeDocx(doc) {
       continue;
     }
     if (b.k === "break") { body.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>'); continue; }
+    if (b.k === "section") {
+      body.push(`<w:p><w:pPr><w:pStyle w:val="Part"/></w:pPr><w:bookmarkStart w:id="${b.anchor}" w:name="shiur_${b.anchor}"/>${runs(b.text)}<w:bookmarkEnd w:id="${b.anchor}"/></w:p>`);
+      continue;
+    }
     if (b.k === "sep") {
       body.push('<w:p><w:pPr><w:keepNext/><w:pBdr><w:top w:val="single" w:sz="6" w:space="6" w:color="B8924A"/></w:pBdr>' +
         '<w:spacing w:before="480" w:after="0"/></w:pPr></w:p>');
@@ -251,9 +287,12 @@ export function makeDocx(doc) {
       body.push(para("Meta", runs(b.sub), false));
       body.push(para("Heading2", runs("Contents"), false));
       b.entries.forEach((e, i) => {
-        body.push(`<w:p><w:pPr><w:pStyle w:val="TocEntry"/></w:pPr><w:r><w:t xml:space="preserve">${i + 1}.  </w:t></w:r>` +
-          `<w:hyperlink w:anchor="shiur_${i}" w:history="1">${runs(e.title, '<w:rStyle w:val="TocLink"/>')}</w:hyperlink></w:p>`);
-        if (e.sub) body.push(para("TocSub", runs(e.sub), false));
+        const num = e.part ? "" : `<w:r><w:t xml:space="preserve">${e.n}.  </w:t></w:r>`;
+        body.push(`<w:p><w:pPr><w:pStyle w:val="${e.part ? "TocPart" : "TocEntry"}"/></w:pPr>${num}` +
+          `<w:hyperlink w:anchor="shiur_${i}" w:history="1">${runs(e.title, e.part ? "" : '<w:rStyle w:val="TocLink"/>')}</w:hyperlink></w:p>`);
+        // the daf is one right-to-left run, marks and all, so "צ. – צ:" keeps its order
+        const daf = e.daf ? `<w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space="preserve">\u200F${xmlEsc(e.daf)}\u200F</w:t></w:r>` : "";
+        if (daf || e.sub) body.push(para("TocSub", daf + (daf && e.sub ? runs("  ·  ") : "") + runs(e.sub || ""), false));
       });
       continue;
     }
@@ -263,7 +302,7 @@ export function makeDocx(doc) {
         `<w:bookmarkStart w:id="${b.anchor}" w:name="shiur_${b.anchor}"/>${runs(b.text)}<w:bookmarkEnd w:id="${b.anchor}"/></w:p>`);
       continue;
     }
-    const style = { title: "Title", h1: "Heading1", h2: "Heading2", h3: "Heading3", pt: "PointTitle", p: "Normal", meta: "Meta", why: "Meta" }[b.k];
+    const style = { title: "Title", h1: "Heading1", h2: "Heading2", h3: "Heading3", pt: "PointTitle", p: "Normal", meta: "Meta", why: "Meta", daf: "Daf" }[b.k];
     if (b.k === "srcpara") { body.push(para("SourcePara", runs(b.text), true)); continue; }
     if (b.k === "src") {
       body.push(para("Source", runs(b.text), true));
@@ -303,6 +342,9 @@ ${pstyle("Heading2", "heading 2", '<w:keepNext/><w:pBdr><w:bottom w:val="single"
 ${pstyle("Heading3", "heading 3", '<w:keepNext/><w:spacing w:before="200" w:after="60"/><w:outlineLvl w:val="2"/>', `<w:b/><w:bCs/><w:color w:val="16305C"/>${sz(24)}`)}
 ${pstyle("PointTitle", "Point title", '<w:keepNext/><w:spacing w:before="120" w:after="20"/>', `<w:b/><w:bCs/>${sz(23)}`)}
 ${pstyle("Meta", "Meta", '<w:spacing w:after="160"/>', `<w:color w:val="6C6862"/>${sz(19)}`)}
+${pstyle("Daf", "Daf", '<w:keepNext/><w:spacing w:after="40"/>', `<w:b/><w:bCs/><w:color w:val="8A6A2E"/>${sz(26)}`)}
+${pstyle("Part", "Part of the notebook", '<w:pageBreakBefore/><w:spacing w:before="5600" w:after="0"/><w:jc w:val="center"/><w:outlineLvl w:val="0"/>', `<w:b/><w:bCs/><w:color w:val="16305C"/>${sz(72)}`)}
+${pstyle("TocPart", "Contents part", '<w:keepNext/><w:spacing w:before="280" w:after="0"/>', `<w:b/><w:bCs/><w:color w:val="8A6A2E"/>${sz(26)}`)}
 ${pstyle("Source", "Source", '<w:keepNext/><w:spacing w:before="120" w:after="0"/>', `${font("Calibri", "David")}<w:b/><w:bCs/>${sz(26)}`)}
 ${pstyle("SourcePara", "Sources paragraph", '<w:spacing w:before="60" w:after="160" w:line="320" w:lineRule="auto"/><w:jc w:val="both"/>', `${font("Calibri", "David")}${sz(24)}`)}
 ${pstyle("SourceNote", "Source note", '<w:spacing w:after="80"/>', `<w:color w:val="6C6862"/>${sz(19)}`)}
@@ -412,6 +454,7 @@ const PDF_STYLE = {
   why: { size: 9.5, color: MUTED, after: 4 },
   src: { size: 12, bold: true, color: INK, before: 5 },
   note: { size: 9, color: MUTED, after: 3 },
+  daf: { size: 12, bold: true, color: GOLD, after: 2 },
   srcpara: { size: 11.5, color: INK, before: 2, after: 10 },
 };
 
@@ -526,9 +569,11 @@ export async function makePdf(doc) {
     let page = 1, ty = y + 4;  // the list starts right under the heading
     pdf.setFont("Alef", "bold"); pdf.setFontSize(12.5);
     toc.entries.forEach((e, i) => {
-      const lines = pdf.splitTextToSize(`${i + 1}.  ${e.title}`, width - 50);
-      const h = lines.length * 18 + (e.sub ? 14 : 0) + 10;
-      if (ty + h > H - M) { page++; ty = M; }
+      const lines = pdf.splitTextToSize(e.part ? e.title : `${e.n}.  ${e.title}`, width - 50);
+      if (e.part && ty > M) ty += 8;
+      const h = lines.length * 18 + (e.sub || e.daf ? 14 : 0) + 10;
+      // a part's name stays with its first entry
+      if (ty + h + (e.part ? 42 : 0) > H - M) { page++; ty = M; }
       tocPlan.push({ page, y: ty, entry: e, lines, i });
       ty += h;
     });
@@ -539,6 +584,16 @@ export async function makePdf(doc) {
   for (const b of doc.blocks) {
     if (b.k === "toc") continue;
     if (b.k === "break") { if (y > M) { pdf.addPage(); y = M; } continue; }
+    if (b.k === "section") {
+      // a page of its own, with only the part's name
+      if (y > M) pdf.addPage();
+      startPage[b.anchor] = pdf.getNumberOfPages();
+      pdf.setFont("Alef", "bold"); pdf.setFontSize(36); pdf.setTextColor(...NAVY);
+      const t = visualLine(b.text, isRtl(b.text));
+      pdf.text(t, (W - pdf.getTextWidth(t)) / 2, H / 2 - 10, VISUAL);
+      y = H;   // whatever comes next starts a new page
+      continue;
+    }
     if (b.k === "sep") {
       // the next shiur goes on this page if its title and a few lines fit, else on a new one
       if (y > H - M - 140) { pdf.addPage(); y = M; continue; }
@@ -572,7 +627,7 @@ export async function makePdf(doc) {
     for (const t of tocPlan) {
       pdf.setPage(t.page);
       const page = String(startPage[t.i] || "");
-      pdf.setFont("Alef", "bold"); pdf.setFontSize(12.5); pdf.setTextColor(...NAVY);
+      pdf.setFont("Alef", "bold"); pdf.setFontSize(12.5); pdf.setTextColor(...(t.entry.part ? GOLD : NAVY));
       t.lines.forEach((line, k) => pdf.text(visualLine(line, false), M, t.y + 13 + k * 18, VISUAL));
       // dotted leader to the page number
       const lastY = t.y + 13 + (t.lines.length - 1) * 18;
@@ -583,11 +638,13 @@ export async function makePdf(doc) {
       if (dots > 1) pdf.text(" .".repeat(dots), endX, lastY);
       pdf.setTextColor(...INK);
       pdf.text(page, W - M - pw, lastY);
-      if (t.entry.sub) {
+      if (t.entry.sub || t.entry.daf) {
+        // the daf first, right to left on its own so "צ. – צ:" keeps its order
+        const sub = [t.entry.daf && visualLine(t.entry.daf, true), t.entry.sub && visualLine(t.entry.sub, false)].filter(Boolean).join("  ·  ");
         pdf.setFontSize(9); pdf.setTextColor(...MUTED);
-        pdf.text(visualLine(t.entry.sub, false), M + 22, lastY + 14, VISUAL);
+        pdf.text(sub, M + 22, lastY + 14, VISUAL);
       }
-      const h = t.lines.length * 18 + (t.entry.sub ? 14 : 0);
+      const h = t.lines.length * 18 + (t.entry.sub || t.entry.daf ? 14 : 0);
       if (startPage[t.i]) pdf.link(M, t.y, width, h, { pageNumber: startPage[t.i] });
     }
   }

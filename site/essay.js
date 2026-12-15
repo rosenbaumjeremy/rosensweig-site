@@ -106,6 +106,31 @@ export function hebrewTitle(t) {
   return runs.sort((a, b) => b.length - a.length)[0]?.trim() || t;
 }
 
+// An essay starts "# title", then "דף: <מסכת and daf>", then its "*subtitle*" (the דף line can be missing).
+const DAF = /^[*_\s]*דף\s*:[*_\s]*(.+?)[*_\s]*$/;
+export function essayHead(md) {
+  const top = String(md || "").replace(/\r/g, "").split("\n").filter((l) => l.trim()).slice(0, 4);
+  const t = top.find((l) => /^#\s+/.test(l)), d = top.find((l) => DAF.test(l));
+  return { title: t ? hebrewTitle(t.replace(/^#\s+/, "")) : "", daf: d ? d.match(DAF)[1] : "" };
+}
+// The essay with its head put right: the title in Hebrew only and the דף line under it.
+// meta: its entry in data/essays/meta.json, if any. Its title replaces only the English-subtitled
+// one Gemini first gave (or the one in "was"); an essay written again keeps its new title.
+export function withHead(md, meta = {}) {
+  const raw = (String(md).match(/^#\s+(.*)$/m) || ["", ""])[1].trim();
+  const head = essayHead(md);
+  const title = meta.title && (/[A-Za-z]/.test(raw) || raw === meta.was) ? meta.title : head.title;
+  const daf = meta.daf || head.daf;
+  const lines = String(md).replace(/\r/g, "").split("\n");
+  const at = lines.findIndex((l) => /^#\s+/.test(l));
+  if (at < 0) return md;
+  const rest = lines.slice(at + 1);
+  const d = rest.findIndex((l) => DAF.test(l));
+  if (d >= 0 && d < 5) rest.splice(d, 1);
+  while (rest.length && !rest[0].trim()) rest.shift();
+  return ["# " + title, ...(daf ? ["דף: " + daf] : []), ...rest].join("\n");
+}
+
 export function essayView(md) {
   const lines = md.replace(/\r/g, "").split("\n");
   const notes = new Map();
@@ -146,7 +171,8 @@ export function essayView(md) {
     let m;
     if ((m = l.match(/^#\s+(.*)/))) { flush(); const h = el("h2", "es-title"); h.dir = "rtl"; inline(h, hebrewTitle(m[1]), notes); art.appendChild(h); continue; }
     if ((m = l.match(/^##\s+(.*)/))) { flush(); const h = el("h3", "es-head"); inline(h, m[1], notes); art.appendChild(h); continue; }
-    if (first && (m = l.match(/^\*([^*].*)\*$/)) && art.children.length === 1) { flush(); const s = el("p", "es-sub"); inline(s, m[1], notes); art.appendChild(s); continue; }
+    if (first && art.children.length === 1 && (m = l.match(DAF))) { flush(); const d = el("p", "es-daf", m[1]); d.dir = "rtl"; d.lang = "he"; art.appendChild(d); continue; }
+    if (first && (m = l.match(/^\*([^*].*)\*$/)) && art.children.length <= 2) { flush(); const s = el("p", "es-sub"); inline(s, m[1], notes); art.appendChild(s); continue; }
     para.push(l);
     first = false;
   }

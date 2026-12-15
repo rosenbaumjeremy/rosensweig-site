@@ -69,7 +69,7 @@ export default {
     if (essay) {
       const file = await env.ASSETS.fetch(request);
       if (file.ok && !/text\/html/i.test(file.headers.get("content-type") || "")) return file;
-      return (await essayFromDb(env, essay[1])) || new Response("Not found", { status: 404 });
+      return (await essayFromDb(env, essay[1], url.origin)) || new Response("Not found", { status: 404 });
     }
     return env.ASSETS.fetch(request);
   },

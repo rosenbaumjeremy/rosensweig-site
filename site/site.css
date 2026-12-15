@@ -124,6 +124,7 @@
 .essay { max-width: 720px; margin: 8px auto 12px; font: 17px/1.8 Georgia, "Times New Roman", serif; color: var(--ink); }
 .essay .heb { font-family: "FrankRuhl", serif; font-size: 1.05em; }
 .essay .es-title { font: 700 clamp(24px, 3.4vw, 30px)/1.25 Georgia, serif; text-align: center; margin: 10px 0 6px; text-wrap: balance; }
+.essay .es-daf { text-align: center; font: 700 17px/1.4 Georgia, serif; color: var(--c-text); margin: 0 0 8px; }
 .essay .es-sub { text-align: center; font-style: italic; opacity: .8; margin: 0 0 26px; }
 .essay .es-head { font: 700 19px/1.35 Georgia, serif; margin: 30px 0 8px; color: var(--c-text); }
 .essay p { margin: 0 0 14px; text-align: justify; hyphens: auto; }

@@ -14,6 +14,7 @@
 //   npx wrangler d1 execute shiur-transcriber --remote --command "DELETE FROM rosensweig_essays WHERE id = '<shiur id>'"
 
 import { SUBTREE, owner } from "./live.js";
+import { hebrewTitle, withHead } from "../site/essay.js";
 
 const TABLES = [
   "CREATE TABLE IF NOT EXISTS rosensweig_essays (id TEXT PRIMARY KEY, essay TEXT, model TEXT, " +
@@ -31,13 +32,16 @@ const TRANSCRIPT_CHARS = 60000;
 const FINAL = ["succeeded", "failed", "cancelled", "expired"];
 const batchState = (s) => String(s || "").replace(/^(JOB|BATCH)_STATE_/, "").toLowerCase();
 
-// /data/essays/<id>.md that isn't a file in site/: the one Gemini wrote, if any
-export async function essayFromDb(env, id) {
+// /data/essays/<id>.md that isn't a file in site/: the one Gemini wrote, if any, with its
+// Hebrew title and דף from data/essays/meta.json where that has them
+export async function essayFromDb(env, id, origin) {
   if (!env.DB) return null;
   try {
     const row = await env.DB.prepare("SELECT essay FROM rosensweig_essays WHERE id = ? AND essay IS NOT NULL").bind(id).first();
     if (!row) return null;
-    return new Response(row.essay, { headers: { "content-type": "text/markdown; charset=utf-8", "cache-control": "public, max-age=300" } });
+    let meta = {};
+    try { meta = (await (await env.ASSETS.fetch(new Request(new URL("/data/essays/meta.json", origin).href))).json())[id] || {}; } catch {}
+    return new Response(withHead(row.essay, meta), { headers: { "content-type": "text/markdown; charset=utf-8", "cache-control": "public, max-age=300" } });
   } catch { return null; } // the tables are made by the first cron run
 }
 
@@ -202,6 +206,10 @@ function clean(text) {
   const at = s.search(/^# /m);
   if (at < 0) throw new Error("no title");
   s = s.slice(at).trim() + "\n";
+  // Hebrew only, whatever Gemini wrote
+  const title = hebrewTitle(s.slice(2, s.indexOf("\n")));
+  if (!/[\u05D0-\u05EA]/.test(title)) throw new Error("no Hebrew title");
+  s = withHead(s);
   if (!/^## /m.test(s)) throw new Error("no sections");
   const words = s.split(/\s+/).length;
   if (words < 900) throw new Error("too short: " + words + " words");
@@ -225,7 +233,9 @@ THE MODEL ESSAY (another shiur in this series; its voice and form were approved;
 VOICE AND FORM
 - Formal, elevated English of a rosh yeshiva writing for a journal: measured, analytic, first person used sparingly ("I believe", "perhaps", "it would appear"). Characteristic moves: framing the conceptual question ("Is this merely a technical din, or does it reflect…"), the dialectic, "it is noteworthy / striking / instructive", two understandings (תרי דיני, גדר, חלות, מעשה vs. תוצאה, גברא vs. חפצא), how a נפקא מינה proves the חקירה, tying back to the opening theme.
 - Hebrew terms, names of ראשונים/אחרונים and quotations in Hebrew script (no transliteration).
-- A title line "# " in Hebrew only (a phrase from the sugya, no English in it), then an italic subtitle line "*...*" (English, it may hold Hebrew terms), a short introduction, Roman-numeral sections "## I. ...", and a closing section drawing the threads together. Quoted גמרא/ראשונים lines may stand as "> " block quotes (Hebrew, short).
+- The title line "# " is in Hebrew only: no English words and no English subtitle after a colon. Take a phrase from the sugya; if the phrase is a general one that several shiurim on the same sugya could carry, add a short Hebrew subtitle after a colon that names this shiur's own subject (e.g. "אין אשה נקנית בחליפין: כסף של הנאה, דעת המתחייב ותורת כסף").
+- The line right under the title is "דף: " and the daf in the Gemara that this shiur learns, in Hebrew, with the name of the מסכת, "." for עמוד א and ":" for עמוד ב (e.g. "דף: קידושין ג.", "דף: גיטין ב: – ג.", "דף: יבמות ג: ; נד:"). Give the daf of the sugya being learned, not every daf cited, and only as the shiur's material gives it. For an introduction that learns no daf: "דף: גיטין – מבוא".
+- Then an italic subtitle line "*...*" (English, it may hold Hebrew terms), a short introduction, Roman-numeral sections "## I. ...", and a closing section drawing the threads together. Quoted גמרא/ראשונים lines may stand as "> " block quotes (Hebrew, short).
 - Footnotes "[^n]" in the text, with "[^n]: source" lines at the end, the references in Hebrew (e.g. "[^3]: רמב״ן דברים ה:טו."). Use ״ and ׳ in Hebrew abbreviations. Every [^n] must have its note.
 - Restraint. His written style is measured, not effusive. Do not use superlatives or praise words for the sources or the ideas ("profound", "brilliant", "exquisite", "remarkable", "powerful", "astonishing", "triumph", "ultimate"); let the analysis carry the weight. Use "striking", "noteworthy" or "instructive" at most once or twice in the whole essay. No modern rhetorical glosses that the shiur did not make.
 - Length: about 1,800–2,600 words. Prose, not bullet points. No timestamps, no emojis. Do not write "the shiur", "the speaker", or about students or audience questions as such: a student's question becomes "One might ask…". Do not mention notes, a recording, a transcript or AI.
@@ -238,7 +248,7 @@ ACCURACY (most important)
 - Include every step of the shiur's argument that the notes record, especially the sources a ראשון or אחרון cites in turn (e.g. the אבני מלואים citing the חלקת מחוקק). Check the notes section by section before finishing.
 - You may organize, connect and phrase the material as an essay, and draw explicit links the shiur itself draws (including to earlier shiurim or masechtos it mentions).
 
-OUTPUT: the essay only, in Markdown, starting with the "# " title line and ending with the footnote lines. Nothing before or after it.
+OUTPUT: the essay only, in Markdown, starting with the "# " title line (Hebrew only), then the "דף: " line, and ending with the footnote lines. Nothing before or after it.
 
 THE SHIUR: {TITLE}
 

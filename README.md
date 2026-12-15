@@ -107,6 +107,14 @@ Rosensweig's voice, written by AI and labelled so on the page (`site/essay.js`).
   request word for word plus the rules the hand-written essays followed, with Shabbos 1 as the
   model. Each essay is checked (title, sections, a note for every footnote); one that fails is
   sent again, up to 3 times.
+- Titles are Hebrew only, and the line under the title is the daf ("דף: גיטין ב: – ג."). The
+  instructions ask Gemini for both, and `clean()` drops any English from a title. The first 138
+  essays came with English subtitles and no daf: `site/data/essays/meta.json` has their Hebrew
+  title and daf, put in as they are served (`withHead` in `site/essay.js`). A `daf` there always
+  wins; a `title` there gives way to the new title when an essay is written again.
+- In a notebook each essay is headed by its Hebrew title, its daf and the shiur, also in the
+  table of contents. A notebook with several kinds of material is in parts, each opened by a
+  page that says only "Essays", "Summaries", "Notes"….
 - Key: the batches use `GEMINI_BATCH_KEY` (a paid Gemini project; set it in Cloudflare →
   rosensweig-site → Settings → Variables and Secrets). Nothing else reads it.
 - Progress: `/data/essays/status.json`. To stop sending, set `ESSAYS` to `"0"` in
