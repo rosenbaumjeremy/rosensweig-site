@@ -31,7 +31,9 @@
     // top-level folders in the order of masechtos.json, then the rest by date
     const rank = (f) => { const i = list.findIndex((m) => m.id === f.id); return i < 0 ? 999 : i; };
     folders.sort((a, b) => rank(a) - rank(b) || String(a.created_at).localeCompare(String(b.created_at)));
-    const num = (t) => { const m = String(t).match(/(\d+)\s*$/) || String(t).match(/(\d+)/g); return m ? Number(Array.isArray(m) ? m[m.length - 1] : m[1]) : 0; };
+    // the shiur's number: the one before " - its subject" ("Beitza 15 - ... part 1" is 15), or else the last
+    const num = (t) => { t = String(t); const m = t.match(/(?:^|\D)(\d{1,3})\s+[-–—]\s/) || t.match(/(\d+)\s*$/) || t.match(/(\d+)(?!.*\d)/); return m ? Number(m[1]) : 0; };
+    window.__shiurNumber = num;
     const placed = rows.map((r) => ({ ...r, folder_id: r.folder_id && ids.has(r.folder_id) ? r.folder_id : null, _n: num(r.title) }));
     placed.sort((a, b) => a._n - b._n || String(a.title).localeCompare(String(b.title)));
     return { rows: placed.map(({ _n, ...r }) => r), folders, conf: c, list };

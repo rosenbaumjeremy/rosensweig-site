@@ -86,7 +86,7 @@
         if (D.shiurim[id]) return D.shiurim[id];
         const r = live.get(id); if (!r) return null;
         for (const [re, m] of pats) { const x = String(r.title).trim().match(re); if (x) return { n: Number(x[1]), m, title: r.title }; }
-        const n = (String(r.title).match(/(\d+)\s*$/) || [])[1];
+        const n = window.__shiurNumber(r.title) || undefined;
         return { n: n ? Number(n) : r.title, m: "שונות", title: r.title };
       };
       const texts = rows.filter((r) => r.summary).map((r) => {
@@ -154,7 +154,7 @@
     if (C.TWO_PART.has(book.join(" ")) && /^[אב]׳?$/.test(w[i] || "")) { book.push(w[i].replace("׳", "")); i++; }
     let bk = book.join(" ").replace(/ואבידה/g, "ואבדה").replace(/זכייה/g, "זכיה").replace(/ כותרת$/, "").replace(/[\s·-]+$/, "").trim();
     // the רמב״ם's הלכות by their full names
-    bk = bk.replace(/^הל׳ יום טוב$/, "הל׳ שביתת יום טוב").replace(/^הל׳ יבום$/, "הל׳ יבום וחליצה").replace(/^הל׳ לולב$/, "הל׳ שופר וסוכה ולולב")
+    bk = bk.replace(/^הל׳ יום טוב$/, "הל׳ שביתת יום טוב").replace(/^הל׳ יבום$/, "הל׳ יבום וחליצה").replace(/^הל׳ (לולב|סוכה|שופר)$/, "הל׳ שופר וסוכה ולולב")
       .replace(/^הל׳ (חנוכה|מגילה)$/, "הל׳ מגילה וחנוכה").replace(/^הל׳ שמטה/, "הל׳ שמיטה").replace(/^הל׳ שאר אבות הטומאה$/, "הל׳ שאר אבות הטומאות");
     if (lead) bk = bk ? lead + " · " + bk : lead;
     return { work, cat, book: bk, loc: w.slice(i).join(" "), full };
@@ -168,7 +168,7 @@
     let dh = "";
     const at = t.search(/ ?ד״ה /);
     if (at >= 0) { dh = " " + t.slice(at).trim(); t = t.slice(0, at).trim(); }
-    t = t.replace(/^דף /, "").replace(/([.:])[-–] ?ע״([אב])/, "$1-ע״$2").replace(/^([א-ת״׳"']+)\.-ע״ב/, "$1.-$1:").replace(/\b(עמוד|ע׳) ?([אב])׳?/g, "ע״$2");
+    t = t.replace(/^פ(?=[י-ל]״[א-ת]:)/, "").replace(/^דף /, "").replace(/([.:])[-–] ?ע״([אב])/, "$1-ע״$2").replace(/^([א-ת״׳"']+)\.-ע״ב/, "$1.-$1:").replace(/\b(עמוד|ע׳) ?([אב])׳?/g, "ע״$2");
     let m;
     // daf: "ל״א ע״א", "כ. ע״א", "עג ע״ב", "ל״א."
     if ((m = t.match(/^([א-ת״׳"']+)[.:]? ?ע״([אב])(.*)$/))) return bare(m[1]) + (m[2] === "א" ? "." : ":") + m[3] + dh;

@@ -10,7 +10,8 @@
         (e.failed_so_far ? ` · ${e.failed_so_far} failed (sent again)` : ""));
     } catch { say(""); }
   }
-  // always shown: pressing it without being signed in goes to the sign-in page first
+  // always shown, marked "requires sign-in to use": pressing it without being signed in goes to
+  // the sign-in page, and the worker sends only for the emails in ALLOWED_EMAIL
   (function () {
     $("essaySend").hidden = false;
     status();

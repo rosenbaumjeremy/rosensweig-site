@@ -106,7 +106,9 @@ function masechtaOf(conf, flist, root) {
       list.find((m) => m.re.test(row.title || "")) || null;
   };
 }
-const numberOf = (title) => { const m = String(title).match(/(\d+)\s*$/) || String(title).match(/(\d+)(?!.*\d)/); return m ? Number(m[1]) : 0; };
+// the shiur's number: the one before " - its subject" ("Beitza 15 - davar she'esh lo matirin part 1" is
+// 15), or else the last one in the title
+const numberOf = (title) => { const t = String(title), m = t.match(/(?:^|\D)(\d{1,3})\s+[-–—]\s/) || t.match(/(\d+)\s*$/) || t.match(/(\d+)(?!.*\d)/); return m ? Number(m[1]) : 0; };
 
 // ------------------------------------------------------------- מפתח סוגיות
 
@@ -203,7 +205,7 @@ export async function placeNew(env, origin, generate, max = 4) {
   const done = new Set(placed.map((p) => p.id));
   for (const m of base.masechtos || []) for (const s of m.sugyos) s.shiurim.forEach((id) => done.add(id));
   // in shiur order within each series, so each one sees where the one before it went
-  const series = (t) => String(t || "").replace(/\d+\s*$/, "").trim();
+  const series = (t) => String(t || "").replace(/(^|\D)\d{1,3}\s+[-–—]\s.*$/, "$1").replace(/\d+\s*$/, "").trim();
   const todo = list.filter((r) => r.summary && !done.has(r.id))
     .sort((a, b) => series(a.title).localeCompare(series(b.title)) || numberOf(a.title) - numberOf(b.title)).slice(0, max);
   const out = [];

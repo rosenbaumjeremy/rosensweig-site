@@ -71,7 +71,9 @@ const handWritten = async (env, origin) => {
   try { return new Set(await (await env.ASSETS.fetch(new Request(new URL("/data/essays/index.json", origin).href))).json()); }
   catch { return new Set(); }
 };
-const numberOf = (title) => { const m = String(title).match(/(\d+)\s*$/) || String(title).match(/(\d+)(?!.*\d)/); return m ? Number(m[1]) : 0; };
+// the shiur's number: the one before " - its subject" ("Beitza 15 - davar she'esh lo matirin part 1" is
+// 15), or else the last one in the title
+const numberOf = (title) => { const t = String(title), m = t.match(/(?:^|\D)(\d{1,3})\s+[-–—]\s/) || t.match(/(\d+)\s*$/) || t.match(/(\d+)(?!.*\d)/); return m ? Number(m[1]) : 0; };
 
 async function gem(r) {
   const text = await r.text();
@@ -155,7 +157,7 @@ export async function runEssays(env, origin, only = null, sending = true) {
   const { results: waiting } = await env.DB.prepare("SELECT ids FROM rosensweig_essay_batches WHERE state NOT IN ('succeeded','failed','cancelled','expired','saved')").all();
   for (const w of waiting) for (const id of JSON.parse(w.ids)) skip.add(id);   // already in a batch
   const files = await handWritten(env, origin);
-  const series = (t) => String(t || "").replace(/\d+\s*$/, "").trim();
+  const series = (t) => String(t || "").replace(/(^|\D)\d{1,3}\s+[-–—]\s.*$/, "$1").replace(/\d+\s*$/, "").trim();
   const todo = [];
   const limit = chosen ? 200 : PER_RUN;
   for (const r of list.filter((r) => !skip.has(r.id) && (!chosen || chosen.has(r.id)))

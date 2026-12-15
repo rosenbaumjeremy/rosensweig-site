@@ -87,10 +87,10 @@ The סוגיות button under Folders (with לפי מסכת and מפתח מוש�
 סוגיא with its topics and the shiurim that learn it ("פירוט" shows each shiur's flow), and a
 מפתח מושגים across the מסכתות. It is drawn by `site/sugyos.js` from `site/data/sugyos.json`.
 The index is written by hand in `tools/build_sugyos.py` (short keys: K5 = Kiddushin 5, BM, KT,
-Y, GT, SH = YIJE Shabbos, S = YIJE 5787 Shabbos, P, BK, SN, SV = Shevuos, CH, SD); it puts the
+Y, GT, SH = YIJE Shabbos, S = YIJE 5787 Shabbos, P, BZ = Beitza, BK, SN, SV = Shevuos, CH, SD); it puts the
 סוגיות in daf order by itself. After new shiurim are added to `site/data/`, add them there and run
 `python3 tools/build_sugyos.py` — it lists any shiur that is in no סוגיא yet.
-The מפתח מושגים (about 260 concepts by subject) is in `tools/concepts.py`: each concept has the
+The מפתח מושגים (about 280 concepts by subject) is in `tools/concepts.py`: each concept has the
 shiurim always listed and the words to look for; the page also lists every shiur in the live
 library whose summary is about it, so new shiurim appear there without a rebuild.
 Writing new shiurim in by hand is optional: they are placed automatically (see "Live shiurim"),
@@ -99,6 +99,9 @@ and what is written by hand overrides that.
 In the מפתח מקורות the רמב״ם has a section of his own (משנה תורה, ספר המצוות, פירוש המשניות…),
 between the ראשונים and the מפרשי הרמב״ם. New works and spellings go in `site/sources-catalog.js`;
 a citation it doesn't know shows under אחרים.
+
+A shiur's number is the one before " - its subject" in the title ("Beitza 15 - ... part 1" is 15),
+or else the last number in it (`window.__shiurNumber` in `site/shim.js`, `numberOf` in `src/`).
 
 ## ספרים (the ספרים tab)
 Ready-made notebooks as PDFs, one per מסכת, in three sets: only the essays, only the תלמיד מובהק

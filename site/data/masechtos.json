@@ -20,6 +20,13 @@
       "match": "\\b(Pesachim|Pesahim|Psachim)\\b"
     },
     {
+      "key": "beitzah",
+      "he": "ביצה",
+      "en": "Beitzah",
+      "seder": "מועד",
+      "match": "\\b(Beitzah|Beitza|Beitsah|Betzah|Beitzo)\\b"
+    },
+    {
       "key": "yevamos",
       "he": "יבמות",
       "en": "Yevamos",

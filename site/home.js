@@ -23,7 +23,7 @@
       if (m.seder) top.append(el("span", "mcard-seder", "סדר " + m.seder));
       a.append(top, el("div", "mcard-en", m.en));
       if (mine.length) {
-        const nums = mine.map((r) => (String(r.title).match(/(\d+)\s*$/) || [])[1]).filter(Boolean).map(Number);
+        const nums = mine.map((r) => window.__shiurNumber(r.title)).filter(Boolean);
         const summarized = mine.filter((r) => r.has_summary).length;
         a.appendChild(el("div", "mcard-meta", `${mine.length} shiurim · ${hours(mine.reduce((n, r) => n + (r.duration || 0), 0))}`));
         if (nums.length > 1) a.appendChild(el("div", "mcard-meta", `Shiurim ${Math.min(...nums)}–${Math.max(...nums)}`));
