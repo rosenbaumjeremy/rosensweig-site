@@ -1,0 +1,44 @@
+{
+ "site": "https://rosensweig-site.dailylearning.workers.dev/",
+ "langs": [
+  "he",
+  "en"
+ ],
+ "langWords": {
+  "he": "hebrew",
+  "en": "english"
+ },
+ "homeHash": "home",
+ "name": {
+  "he": "Rabbi Rosensweig על הש״ס",
+  "en": "Rabbi Rosensweig on Shas"
+ },
+ "title": {
+  "he": "שאלה על השיעורים",
+  "en": "Ask about the shiurim"
+ },
+ "about": "It holds everything on the site of Rabbi Michael Rosensweig's Gemara shiurim (most of them given at YIJE, Young Israel Jamaica Estates). For each shiur: a summary note (overview, flow of the shiur, conclusions, the flow charts of each מחלוקת with its נפקא מינות, and the מראה מקומות; ids like yev-12), the תלמיד מובהק notes that follow the shiur step by step (yev-12-t), an essay in parts (yev-12-e1, yev-12-e2…), and the transcript of the recording (through the transcript tools). The indexes: sugyos-… (the sugyos of each masechta in daf order, with the shiurim that learn them), concepts-… (which shiurim deal with each concept), src-… (where each source, such as a daf, a רמב״ם or a תוספות, is cited), site-books (the PDF books) and site-about (the masechtos, how many shiurim, and the list of shiurim). Refer to him as Rabbi Rosensweig.",
+ "note": {
+  "he": "Claude עונה רק מתוך מה שיש באתר: הסיכומים, רשימות תלמיד מובהק, המאמרים, התמלולים והמפתחות, ומפנה לשיעור שעליו הסתמך. השאלות נעשות דרך חשבון ה־Claude שלכם.",
+  "en": "Claude answers only from what is on the site: the summaries, the תלמיד מובהק notes, the essays, the transcripts and the indexes, and links the shiur it used. Questions run on your own Claude account."
+ },
+ "examples": {
+  "he": [
+   "מה הגדר של פטור צרת ערוה?",
+   "באילו שיעורים דובר על דבר שיש לו מתירין?",
+   "היכן הוזכר רמב״ם הל׳ שבת פרק א?",
+   "מה אמר הרב בשיעור על יום טוב שני לבן חוץ לארץ?"
+  ],
+  "en": [
+   "What is the nature of the exemption of a tzaras ervah?",
+   "Which shiurim deal with muktzah?",
+   "What did he say about pesharah needing a kinyan?",
+   "Which sugyos in Sanhedrin are covered?"
+  ]
+ },
+ "foot": {
+  "he": "מקור: השיעורים של Rabbi Rosensweig, לפי הסיכומים, הרשימות, המאמרים והתמלולים באתר.",
+  "en": "Source: Rabbi Rosensweig's shiurim, from the summaries, notes, essays and transcripts on the site."
+ },
+ "rules": "- The essays were written by AI from the shiurim and were not reviewed by Rabbi Rosensweig; the summaries and notes were made by AI from the recordings too. Prefer the summary, the notes and the transcript for what he said. When a point rests only on an essay, say that it is from the essay on that shiur.\n- Quote him word for word only from a transcript, and cite its second. Transcripts are automatic and can have mistakes.\n- For questions about which shiurim deal with a topic, a daf or a source, use the indexes (search_notes with kind index), and name the shiurim with their ids.\n- For what the site has or how many shiurim there are, use site-about and site-books."
+}

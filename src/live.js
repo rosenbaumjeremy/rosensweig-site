@@ -316,12 +316,20 @@ export function buildNotes(list, flist, conf, root) {
   const items = list.map((r) => ({ r, mas: mOf(r), n: numberOf(r.title) })).filter((x) => x.mas && (x.r.summary || x.r.talmid));
   items.sort((a, b) => order.get(a.mas.key) - order.get(b.mas.key) || a.n - b.n || String(a.r.title).localeCompare(String(b.r.title)));
   const taken = new Set(), out = [];
+  const yije = new Set(items.filter((x) => /^YIJE\b/i.test(x.r.title)).map((x) => x.mas.key));
+  // two series on one מסכת, both with a שיעור 1: the one whose title has its year says it
+  const YEARS = { 5783: "תשפ״ג", 5784: "תשפ״ד", 5785: "תשפ״ה", 5786: "תשפ״ו", 5787: "תשפ״ז", 5788: "תשפ״ח", 5789: "תשפ״ט" };
+  const times = new Map();
+  for (const x of items) { const k = x.mas.key + " " + x.n; times.set(k, (times.get(k) || 0) + 1); }
+  const twice = new Set([...times].filter(([, c]) => c > 1).map(([k]) => k.split(" ")[0]));
   for (const { r, mas, n } of items) {
-    const main = /^YIJE\b/i.test(r.title);  // the YIJE series; other shiurim get "-d" and a note
+    // the main series of the מסכת: YIJE's where it has one; other shiurim there get "-d" and a note
+    const main = /^YIJE\b/i.test(r.title) || !yije.has(mas.key);
+    const y = twice.has(mas.key) && (String(r.title).match(/\b57\d\d\b/) || [])[0];
     let id = `${PREFIX[mas.key] || mas.key}${main ? "" : "-d"}-${n}`;
     for (let k = 2; taken.has(id); k++) id = `${PREFIX[mas.key] || mas.key}${main ? "" : "-d"}-${n}-${k}`;
     taken.add(id);
-    const w = main ? { he: `${mas.he} · שיעור ${n}`, en: `${mas.en} · shiur ${n}` }
+    const w = main ? { he: `${mas.he} · שיעור ${n}${y ? " (" + (YEARS[y] || y) + ")" : ""}`, en: `${mas.en} · shiur ${n}${y ? " (" + y + ")" : ""}` }
       : { he: `${mas.he} · שיעור ${n} (שיעור ${mas.he})`, en: `${mas.en} · shiur ${n} (${mas.en} shiur)` };
     const h = "s/" + r.id;
     if (r.summary) {

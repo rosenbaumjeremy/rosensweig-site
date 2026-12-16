@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>שאלו את Claude – Rabbi Rosensweig</title>
+<meta name="claude:search" content="An Ask Claude page for a Gemara shiur archive: type a question and Claude answers only from what is on the site (summaries, notes, essays, indexes and transcripts), citing the shiur it used, with a link to open it, at the minute when it comes from the recording. Hebrew and English, navy and gold, like a chavruta for reviewing shiurim.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the study site answering back: warm, exact, only from its own pages.
+   IDEA: a chavruta at the table, the binder open to the right page.
+   PICTURE: the conversation itself, with each cited entry opening like a tab in the binder.
+   COLOUR and TYPE: the לימוד יומי sites: navy field, gold accent, warm off-white page; Frank Ruhl Libre + Heebo.
+   LAYOUT: navy header, one readable column: question box, examples, thread. */
+:root{color-scheme:light dark;
+--bg:light-dark(#faf9f6,#15171c);--ink:light-dark(#1e1c1a,#ebe7df);--soft:light-dark(#6c6862,#a29d94);
+--navy:#16305c;--navy2:#0f2245;--gold:#b8924a;--panel:light-dark(#f3f1ec,#1e2128);--line:light-dark(#e2ded6,#343841);--no:light-dark(#b23a3a,#e88080)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Heebo,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Frank Ruhl Libre",Georgia,serif;line-height:1.1;text-wrap:balance}
+button{font-family:Heebo,sans-serif}
+button:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hero{background:var(--navy);color:#faf6ec;padding:12px max(5vw,16px)}
+.hero-in{max-width:820px;margin:auto;display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;flex:none}
+.htext{flex:1}
+.hero h1{font-size:clamp(20px,2.6vw,26px);margin:0}
+.kick{font-size:13px;opacity:.85;margin:2px 0 0}.kick a{color:#e3c98f}
+.lang{display:inline-flex;background:var(--navy2);border-radius:999px;padding:3px;gap:3px;flex:none}
+.lang button{font-weight:600;font-size:14px;border:0;border-radius:999px;min-height:36px;min-width:44px;padding:0 12px;background:transparent;color:#faf6ec;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--gold);color:#2a1206}
+main{max-width:820px;margin:auto;padding:24px max(5vw,16px) 60px}
+.ttl{font-size:clamp(30px,5vw,42px);margin:0 0 10px;color:light-dark(var(--navy),#e9dcc0)}
+.note{font-size:15px;color:var(--soft);border-inline-start:3px solid var(--gold);padding:4px 14px;margin:0 0 20px}
+.askform{display:flex;gap:8px;align-items:stretch;margin:0 0 10px}
+textarea{flex:1;font:inherit;font-size:16px;line-height:1.5;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical;min-height:56px}
+.button{border:0;background:var(--navy);color:#fff;border-radius:12px;min-height:44px;padding:0 22px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;flex:none}
+.button:hover{filter:brightness(1.2)}.button:disabled{opacity:.45;cursor:default;filter:none}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);margin-top:16px}
+.ex{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 22px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:16px;padding:4px 12px;font:inherit;font-size:14px;cursor:pointer;min-height:36px;text-align:start}
+.chip:hover{border-color:var(--gold)}
+.thread{display:flex;flex-direction:column;gap:16px}
+.q{align-self:flex-start;background:var(--navy);color:#faf6ec;border-radius:14px;padding:8px 14px;max-width:85%;white-space:pre-wrap}
+.a{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.a p{margin:.35em 0}.a ul{margin:.35em 0;padding-inline-start:1.3em}
+.a.wait{color:var(--soft);font-size:15px}
+.a.wait::after{content:'…';display:inline-block;width:1.2em;overflow:hidden;vertical-align:bottom;animation:dots 1s steps(4) infinite}
+@keyframes dots{from{width:0}to{width:1.2em}}
+.cite{font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--gold);background:transparent;color:var(--ink);border-radius:999px;padding:0 8px;margin:0 2px;cursor:pointer;vertical-align:1px;text-align:start}
+.cite:hover,.cite[aria-expanded=true]{background:var(--gold);color:#2a1206}
+.sec{margin:10px 0 4px;border:1px solid var(--line);border-inline-start:3px solid var(--gold);border-radius:8px;background:var(--bg);padding:10px 14px;font-size:15.5px}
+.sec h3{font:700 16px/1.3 "Frank Ruhl Libre",Georgia,serif;margin:0 0 2px}
+.sec .where{font-size:13px;color:var(--soft);margin:0 0 6px}
+.sec p{margin:.25em 0}
+.sec a{font-size:14px;color:inherit}
+.err{color:var(--no)}
+.foot{font-size:13px;color:var(--soft);margin-top:40px}
+.foot a{color:inherit}
+.mcp{margin-top:28px;border:1px solid var(--line);border-inline-start:3px solid var(--gold);border-radius:12px;background:var(--panel);padding:14px 16px}
+.mcp h2{font-size:20px;margin:0 0 6px;color:light-dark(var(--navy),#e9dcc0)}
+.mcp p{margin:.3em 0;font-size:15px}
+.mcpurl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.mcpurl input{flex:1 1 260px;font:15px ui-monospace,Consolas,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px}
+.mcpurl .button{font-size:15px;padding:0 18px}
+.mcpn{color:var(--soft);font-size:13.5px!important}
+@media (prefers-reduced-motion:reduce){.a.wait::after{animation:none}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="hero-in">
+ <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="30" width="36" height="9" rx="2" fill="#b8924a"/><rect x="6" y="30" width="5" height="9" fill="#8c6c32"/><rect x="9" y="20" width="32" height="9" rx="2" fill="#faf6ec"/><rect x="9" y="20" width="5" height="9" fill="#e3d8bf"/><rect x="7" y="10" width="30" height="9" rx="2" fill="#d4b77c"/><rect x="7" y="10" width="5" height="9" fill="#a8843f"/></svg>
+ <div class="htext"><h1 id="h1"></h1><p class="kick"><a id="back" href="#"></a></p></div>
+ <div class="lang" id="langs" role="group" aria-label="Language"><button id="b-en" aria-pressed="false">EN</button><button id="b-he" aria-pressed="true" lang="he">עב</button></div>
+</div></header>
+<main>
+ <h2 class="ttl" id="ttl"></h2>
+ <p class="note" id="note"></p>
+ <form class="askform" id="form"><textarea id="qbox" rows="2" maxlength="600"></textarea><button class="button" id="go" type="submit"></button></form>
+ <div class="ex" id="ex"></div>
+ <div class="thread" id="thread" aria-live="polite"></div>
+ <section class="mcp" aria-labelledby="mcpT"><h2 id="mcpT"></h2><p id="mcpS"></p><div class="mcpurl"><input id="mcpU" readonly dir="ltr" value="https://learning-mcp.dailylearning.workers.dev/mcp" aria-label="MCP connector URL"><button type="button" class="button" id="mcpC"></button></div><p class="mcpn" id="mcpN"></p></section>
+ <p class="foot" id="foot"></p>
+</main>
+<script>
+{
+// The "Ask Claude" page of the Rosensweig site, built by tools/build_ask.py in its repo. config.json says which site this is; notes.json (summaries and notes), essays.json and index.json hold its content; transcripts.json says which t/ file has each shiur's transcript, loaded only when asked for. additions.json (and the additions-N.json files it lists under "older") the entries added or changed since; an entry there replaces the one with the same id.
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const UI={
+ he:{ph:'הקלידו שאלה…',go:'שאל',wait:'מחפש באתר',wT:'קורא בתמלול השיעור',open:'לפתוח באתר ↗',clear:'שיחה חדשה',back:'← חזרה לאתר',mcpT:'לימוד יומי בתוך ה־Claude שלכם',mcpS:'אפשר לחבר את כל אתרי לימוד יומי ל־Claude שלכם כמחבר (MCP connector), ולשאול עליהם מכל שיחה. ב־Claude פתחו Settings ← Connectors ← Add custom connector, והדביקו את הכתובת:',mcpC:'העתקה',mcpOk:'הועתק ✓',mcpN:'מתאים גם לכל עוזר AI אחר שתומך ב־MCP.',loading:'טוען…',
+  err:{none:'כדי לשאול צריך להיות מחוברים לחשבון Claude. אם פתחתם את הקישור מתוך וואטסאפ, פתחו אותו בדפדפן הרגיל (⋯ ← ״פתיחה בספארי״) או באפליקציית Claude, והתחברו.',session_expired:'פג תוקף ההתחברות ל־Claude. התחברו מחדש ונסו שוב.',sampling_disabled:'Claude אינו זמין בחשבון הזה.',not_granted:'כדי לשאול, צריך לאשר ל־Claude לענות מתוך העמוד הזה.',rate_limited:'הגעתם למגבלת השימוש כרגע. נסו שוב מאוחר יותר.',x:'משהו השתבש. נסו שוב.'}},
+ en:{ph:'Type a question…',go:'Ask',wait:'Searching the site',wT:'Reading the shiur\'s transcript',open:'Open on the site ↗',clear:'New conversation',back:'← Back to the site',mcpT:'Daily Learning in your own Claude',mcpS:'Connect all the Daily Learning sites to your own Claude as an MCP connector, and ask about them from any chat. In Claude, open Settings → Connectors → Add custom connector and paste this address:',mcpC:'Copy',mcpOk:'Copied ✓',mcpN:'Also works with any other AI assistant that supports MCP.',loading:'Loading…',
+  err:{none:'To ask, you need to be signed in to a Claude account. If you opened this link from WhatsApp, open it in your regular browser (⋯ → Open in Safari) or in the Claude app, and sign in.',session_expired:'Your Claude sign-in expired. Sign in again and try again.',sampling_disabled:'Claude isn\'t available on this account.',not_granted:'To ask, allow Claude to answer from this page.',rate_limited:'You have reached your usage limit for now. Try again later.',x:'Something went wrong. Try again.'}}};
+let C=null,DATA=null,BY={},TR={},PACKS={},more=null,hist=[],busy=false,samplerP=null,lang='he';
+const getSampler=()=>samplerP||(samplerP=(window.claude&&window.claude.use?window.claude.use('sample'):Promise.resolve(null)).catch(()=>null));
+const pick=(o,l)=>o?(o[l]??o[l==='he'?'en':'he']??''):'';
+const hasHe=t=>/[֐-׿]/.test(t);
+
+// ---- keyword search ----
+const STOP=new Set('the a an of to in on is are was be for and or what how when why who does do can may i my we it if with at by from that this which about אם את של על מה איך מתי למה האם זה זו גם או כי לא יש אני אפשר מותר אסור צריך'.split(' '));
+// quote marks, geresh/gershayim and niqqud don't count, in the question or in the notes: רמב״ם = רמב"ם = רמבם
+const norm=t=>String(t||'').toLowerCase().replace(/[\u0591-\u05c7]/g,'').replace(/["'״׳`”“’‘]/g,'');
+function terms(q){const out=new Set();
+ for(const w of norm(q).match(/[\p{L}\p{N}]+/gu)||[]){if(w.length<2||STOP.has(w))continue;out.add(w);
+  if(/^[֐-׿]/.test(w)){let v=w;for(let i=0;i<2&&/^[והבכלמש]/.test(v)&&v.length>3;i++){v=v.slice(1);out.add(v);}}
+  else if(w.length>4&&w.endsWith('s'))out.add(w.slice(0,-1));}
+ return [...out];}
+const count=(t,w)=>{let n=0,i=-1;while((i=t.indexOf(w,i+1))>=0&&n<9)n++;return n;};
+// per: how many notes of one shiur may come back
+function search(q,k=8,per=3,kind){const ts=terms(q);if(!ts.length||!DATA)return [];
+ const pool=kind?DATA.filter(s=>s.k===kind):DATA,N=pool.length,df=ts.map(t=>{let n=0;for(const s of pool)if(s.lc.includes(t))n++;return n;});
+ const avg=pool.reduce((a,s)=>a+s.lc.length,0)/(N||1),seen={};
+ return pool.map(s=>{let sc=0;const len=.45+.55*Math.min(s.lc.length/avg,3);ts.forEach((t,i)=>{if(!df[i])return;const tf=count(s.lc,t);if(tf)sc+=Math.log(1+N/df[i])*(2.2*tf/(tf+1.2*len)+(s.tl.includes(t)?1.5:0));});return [s,sc];})
+  .filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).filter(([s])=>(seen[s.h+(s.k==='index'?s.id:'')]=(seen[s.h+(s.k==='index'?s.id:'')]||0)+1)<=per).slice(0,k).map(x=>x[0]);}
+// a long text: its opening, and the lines around what was asked, in their order, up to max characters
+function excerpt(t,q,max){if(t.length<=max)return t;
+ const ls=t.split('\n').flatMap(l=>l.length>1400?l.match(/[\s\S]{1,1200}(?:[.;|] |$)|[\s\S]{1,1200}/g):[l]),ts=terms(q||''),keep=new Set();let left=max;
+ const take=i=>{if(i<0||i>=ls.length||keep.has(i)||ls[i].length+1>left)return;keep.add(i);left-=ls[i].length+1;};
+ take(0);take(1);
+ if(ts.length)ls.map((l,i)=>{const n=norm(l);return [i,ts.reduce((a,w)=>a+(n.includes(w)?w.length>3?1.5:1:0),0)];}).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]||a[0]-b[0]).slice(0,60).forEach(([i])=>{take(i);take(i+1);take(i-1);});
+ for(let i=0;i<ls.length&&left>200;i++)take(i);
+ let out='',p=-1;for(const i of [...keep].sort((a,b)=>a-b)){if(i>p+1)out+='[…]\n';out+=ls[i]+'\n';p=i;}
+ return out.trim()+(p<ls.length-1?'\n[…]':'');}
+const noteText=(s,l,max=6000,q='')=>`<note id="${s.id}" where="${pick(s.w,l)}">\n${pick(s.t,l)}\n${excerpt(pick(s.x,l),q,max)}\n</note>`;
+// ---- transcripts: t/*.json, a few shiurim to a file, loaded when Claude asks for them ----
+const mmss=x=>{const h=Math.floor(x/3600),m=Math.floor(x%3600/60),s=String(Math.floor(x%60)).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+s:m+':'+s;};
+const shiurId=id=>{id=String(id||'').split('@')[0].trim();return TR[id]?id:TR[id.replace(/-(t|e\d+)$/,'')]?id.replace(/-(t|e\d+)$/,''):null;};
+async function transcript(id){const f=TR[id];if(!f)return null;
+ const rows=await(PACKS[f]||(PACKS[f]=fetch(f).then(r=>{if(!r.ok)throw 0;return r.json();}).catch(()=>{delete PACKS[f];throw new Error('The transcript could not be loaded.');})));
+ return (rows.find(x=>x.id===id)||{}).s||[];}
+const segAt=(s,t)=>{let k=0;s.forEach((x,i)=>{if(x[0]<=t)k=i;});return k;};
+const href=(s,at)=>C.site+'#'+s.h.replace('{lang}',(C.langWords||{})[lang]||lang)+(at!=null?'/'+at:'');
+
+// ---- answer rendering ----
+function md(t){const lines=esc(t).split('\n');let out='',inl=false;
+ for(let l of lines){
+  l=l.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\[([A-Za-z0-9-]+(?:@\d+)?(?:\s*[,;]\s*[A-Za-z0-9-]+(?:@\d+)?)*)\]/g,(m,ids)=>{const v=ids.split(/\s*[,;]\s*/).map(x=>{const [a,t]=x.split('@');return t&&!BY[a]?null:t?(shiurId(a)?shiurId(a)+'@'+t:null):BY[a]?a:null;});if(v.some(x=>!x))return m;
+   return v.map(x=>{const [id,t]=x.split('@'),s=BY[id];return `<button class="cite" data-s="${x}" aria-expanded="false">${esc(pick(s.w,lang)+(s.k==='index'?': '+pick(s.t,lang).replace(/^(מראי מקומות|מפתח מושגים –|Sources cited|Concepts):? ?/,''):''))}${t?' · '+mmss(+t):''}</button>`;}).join(' ');});
+  const li=l.match(/^\s*[-•*]\s+(.*)/);
+  if(li){if(!inl){out+='<ul>';inl=true}out+='<li>'+li[1]+'</li>';continue}
+  if(inl){out+='</ul>';inl=false}
+  if(l.trim())out+='<p>'+l+'</p>';}
+ return out+(inl?'</ul>':'');}
+function secCard(ref){const [id,at]=ref.split('@'),s=BY[id],l=s.x[lang]?lang:(lang==='he'?'en':'he');
+ if(at!=null)return `<div class="sec" data-for="${esc(ref)}" dir="ltr"><h3>${esc(pick(s.t,l).replace(/ — .*$/,''))}</h3><p class="where">${esc(pick(s.w,lang))} · ${mmss(+at)}</p><div class="tr">…</div><a href="${esc(href(s,at))}" target="_blank" rel="noopener">${UI[lang].open}</a></div>`;
+ let body=pick(s.x,l);const cut=body.length>1600;if(cut)body=body.slice(0,1600);
+ const items=body.split('\n').map(x=>x.replace(/^[-#]+\s*/,'').replace(/ \[[a-z0-9-]+\]/g,'')).filter(Boolean);
+ return `<div class="sec" data-for="${esc(ref)}" dir="${l==='he'?'rtl':'ltr'}"><h3>${esc(pick(s.t,l))}</h3><p class="where">${esc(pick(s.w,l))}</p>${items.map(x=>`<p>${esc(x)}</p>`).join('')}${cut?'<p>…</p>':''}<a href="${esc(href(s))}" target="_blank" rel="noopener">${UI[lang].open}</a></div>`;}
+async function fillTr(card,ref){const [id,at]=ref.split('@'),box=card.querySelector('.tr');if(!box)return;
+ try{const s=await transcript(id),k=segAt(s,+at);box.replaceChildren(...s.slice(k,k+3).map(([t,x])=>{const p=document.createElement('p');p.dir='auto';p.textContent=mmss(t)+'  '+x;return p;}));}catch(e){box.textContent=UI[lang].err.x;}}
+
+// ---- asking ----
+function rules(){return `You answer questions on the study site "${C.name.en}" (${C.name.he}). ${C.about}
+Rules:
+- Answer ONLY from the NOTES below and from what you fetch with the tools. Do not add information from your own knowledge, even if you know it.
+- If the NOTES given don't clearly answer, call search_notes (try Hebrew and English terms, synonyms, names), then read_notes for promising ids. For what exactly was said in a shiur, for a detail the notes leave out, or when the person asks for his words, use search_transcripts. Usually 1-3 tool calls, at most 5.
+- A note marked […] is an excerpt: read_notes with a query gives the parts about it.
+- If the site doesn't cover the question, say so plainly and point to the closest entry. Never guess.
+- Cite the note ids you relied on in square brackets right after the claim, e.g. [${DATA[0].id}]. Use only ids that exist. For something taken from a transcript, cite the shiur with the second it was said, as the tool gives it, e.g. [${Object.keys(TR)[0]||DATA[0].id}@754].
+- Write a real answer, like a chavruta explaining it, not a list of quotes. Start with one or two sentences that answer the question directly in your own words (for example: yes, it is a disagreement between A and B; or: the notes say X because Y).
+- Then explain: who holds what, and why, putting the pieces from different notes together. Paraphrase the notes; do not paste passages. Quote at most one or two short phrases, a few words each, only where the exact wording is the point.
+- Answer in the language of the question. Keep it to about 80-200 words. Use a few bullet points only when comparing views. **Bold** sparingly. No headings.
+- Keep disagreements and distinctions that the notes show.${C.rules?'\n'+C.rules:''}`;}
+const cap=(parts,max)=>{const out=[];let n=0;for(const p of parts){const b=new Blob([p]).size+4;if(n+b>max)break;out.push(p);n+=b;}return out;};
+const waitNote=k=>{const a=document.querySelector('.a.wait');if(a)a.textContent=UI[lang][k];};
+const TOOLS=[
+ {name:'search_notes',description:'Keyword search over everything on the site except the transcripts: shiur summaries, תלמיד מובהק notes, essay parts, and the indexes of sugyos, concepts and sources. Returns up to 12 note ids with location and title. kind limits it to one of them.',
+  inputSchema:{type:'object',properties:{query:{type:'string',description:'Search words, Hebrew or English; Hebrew terms usually find more'},kind:{type:'string',enum:['summary','talmid','essay','index']}},required:['query']},
+  execute:async({query,kind})=>{await more;return search(String(query||''),12,3,['summary','talmid','essay','index'].includes(kind)?kind:undefined).map(s=>({id:s.id,where:pick(s.w,'he')+(s.w.en&&s.w.he?' / '+s.w.en:''),title:pick(s.t,'he').slice(0,220)}));}},
+ {name:'read_notes',description:'Read up to 4 notes by id. Give query (what you are looking for) so that a long note comes back with the parts about it.',
+  inputSchema:{type:'object',properties:{ids:{type:'array',items:{type:'string'}},query:{type:'string'}},required:['ids']},
+  execute:async({ids,query})=>{await more;const v=(Array.isArray(ids)?ids:[ids]).map(String).filter(id=>BY[id]).slice(0,4);if(!v.length)return 'No such ids.';
+   let max=Math.floor(26000/v.length),out;do{out=v.map(id=>noteText(BY[id],'he',max,String(query||''))).join('\n\n');max=Math.floor(max*.8);}while(new Blob([JSON.stringify(out)]).size>30000);return out;}},
+ {name:'search_transcripts',description:'Search the word-for-word transcripts of the recordings. Give ids (up to 6 shiurim, e.g. from search_notes) or one masechta (the start of its ids, e.g. "yev"). Returns the best passages, each with the id@second to cite. The transcripts are in English with Hebrew terms in Hebrew letters.',
+  inputSchema:{type:'object',properties:{query:{type:'string'},ids:{type:'array',items:{type:'string'}},masechta:{type:'string'}},required:['query']},
+  execute:async({query,ids,masechta})=>{await more;waitNote('wT');
+   let v=[...new Set((Array.isArray(ids)?ids:[]).map(shiurId).filter(Boolean))].slice(0,6);
+   if(!v.length&&masechta){const m=norm(masechta);v=Object.keys(TR).filter(id=>id.replace(/(-d)?-\d+(-\d+)?$/,'')===m||norm(pick(BY[id].w,'he')).startsWith(m)||norm(pick(BY[id].w,'en')).startsWith(m));}
+   if(!v.length)throw new Error('Give shiur ids or a masechta. Masechtos: '+[...new Set(Object.keys(TR).map(id=>id.replace(/(-d)?-\d+(-\d+)?$/,'')))].join(', '));
+   const ts=terms(String(query||'')),all=[];
+   for(const [id,s] of await Promise.all(v.map(async id=>[id,await transcript(id)])))s.forEach((x,i)=>all.push({id,i,s,n:norm(x[1])}));
+   const w=ts.map(t=>{const d=all.filter(x=>x.n.includes(t)).length;return d?Math.log(1+all.length/d):0;});
+   const used=new Set(),hits=all.map(x=>[x,ts.reduce((a,t,i)=>a+(x.n.includes(t)?w[i]:0),0)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).filter(([x])=>{const k=x.id+':';if(used.has(k+x.i))return false;[-1,0,1].forEach(d=>used.add(k+(x.i+d)));return true;}).slice(0,14);
+   return cap(hits.map(([x])=>`[${x.id}@${x.s[x.i][0]}] ${pick(BY[x.id].w,'en')}, ${mmss(x.s[x.i][0])}\n${x.s.slice(Math.max(0,x.i-1),x.i+2).map(y=>y[1]).join(' ').slice(0,1500)}`),27000).join('\n\n')||'Nothing found in those transcripts. Try other words, Hebrew or English.';}},
+ {name:'read_transcript',description:'Read a shiur\'s transcript in order, from a given second, about ten minutes at a time. Returns lines with id@second.',
+  inputSchema:{type:'object',properties:{id:{type:'string'},from:{type:'number',description:'Second to start from, 0 for the beginning'}},required:['id']},
+  execute:async({id,from})=>{await more;waitNote('wT');const v=shiurId(id);if(!v)throw new Error('No such shiur id.');const s=await transcript(v),k=segAt(s,Number(from)||0);
+   const p=cap(s.slice(k).map(([t,x])=>`[${v}@${t}] ${x}`),24000),next=s[k+p.length];return p.join('\n')+(next?`\n(continues from second ${next[0]})`:'\n(end of the shiur)');}}];
+
+async function ask(text){
+ text=text.trim();if(!text||busy||!DATA)return;busy=true;$('go').disabled=true;$('qbox').value='';$('ex').innerHTML='';
+ const L=UI[lang],qd=document.createElement('div'),ad=document.createElement('div'),ql=hasHe(text)?'he':'en';
+ qd.className='q';qd.dir='auto';qd.textContent=text;ad.className='a wait';ad.textContent=L.wait;ad.dir=ql==='he'?'rtl':'ltr';
+ $('thread').append(qd,ad);qd.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ const prevQ=hist.filter(m=>m.role==='user').slice(-1)[0];
+ await Promise.race([more,new Promise(r=>setTimeout(r,20000))]);
+ const hits=search(text+' '+(prevQ?prevQ.q:''),7,2);
+ const msg=`${rules()}\n\nNOTES (best keyword matches):\n${hits.length?hits.map(s=>noteText(s,ql,5000,text)).join('\n\n'):'(none matched)'}\n\nQUESTION: ${text}`;
+ const input=[...hist.map(m=>({role:m.role,content:m.content})),{role:'user',content:msg}];
+ try{
+  const sample=await getSampler();if(!sample)throw {code:'none'};
+  const lim=await sample.limits().catch(()=>null);
+  const r=await sample(input,{...(lim&&lim.tools?{tools:TOOLS}:{}),cache:false,onText:({text:t})=>{if(t&&!/^Thinking/.test(t)){ad.classList.remove('wait');ad.innerHTML=md(t);}}});
+  const ans=(r&&r.text)||'';if(!ans.trim())throw {code:'x'};
+  ad.classList.remove('wait');ad.innerHTML=md(ans);
+  hist.push({role:'user',content:`QUESTION: ${text}`,q:text},{role:'assistant',content:ans});hist=hist.slice(-6);
+ }catch(e){ad.classList.remove('wait');const c=e&&e.code;ad.innerHTML=`<p class="err">${esc(L.err[c]||L.err.x)}</p>`;if(c==='not_granted'||c==='none'||c==='session_expired')samplerP=null;}
+ busy=false;$('go').disabled=false;paint();}
+
+function add(l){DATA=(DATA||[]).concat(l.map(s=>{s={...s,k:s.k||(/-t$/.test(s.id)?'talmid':'summary'),w:s.w||{},t:s.t||{},x:s.x||{}};s.tl=norm([...Object.values(s.t),...Object.values(s.w)].join(' '));s.lc=s.tl+' '+norm(Object.values(s.x).join(' '));return s;}));DATA.forEach(s=>BY[s.id]=s);}
+
+function paint(){if(!C)return;const L=UI[lang];
+ document.documentElement.lang=lang;document.documentElement.dir=lang==='he'?'rtl':'ltr';document.title=C.title[lang];
+ $('h1').textContent=C.name[lang];$('back').textContent=L.back;$('back').href=C.site+(C.homeHash?'#'+C.homeHash.replace('{lang}',(C.langWords||{})[lang]||lang):'');
+ $('ttl').textContent=C.title[lang];$('note').textContent=C.note[lang];$('foot').textContent=C.foot[lang];$('mcpT').textContent=L.mcpT;$('mcpS').textContent=L.mcpS;$('mcpC').textContent=L.mcpC;$('mcpN').textContent=L.mcpN;
+ $('qbox').placeholder=DATA?(C.ph?C.ph[lang]:L.ph):L.loading;$('qbox').setAttribute('aria-label',C.title[lang]);$('go').textContent=L.go;$('go').disabled=busy||!DATA;
+ $('langs').hidden=C.langs.length<2;$('b-en').setAttribute('aria-pressed',lang==='en');$('b-he').setAttribute('aria-pressed',lang==='he');
+ $('ex').innerHTML=hist.length?'':(C.examples[lang]||[]).map(x=>`<button class="chip" type="button">${esc(x)}</button>`).join('');
+ const old=document.querySelector('.ghost');if(old)old.remove();
+ if(hist.length&&!busy){const b=document.createElement('button');b.className='button ghost';b.type='button';b.textContent=L.clear;b.onclick=()=>{hist=[];$('thread').innerHTML='';paint();$('qbox').focus();};$('thread').after(b);}}
+function setLang(l){if(!C.langs.includes(l))return;lang=l;try{history.replaceState(null,'','#'+l)}catch(e){}paint();}
+
+$('form').addEventListener('submit',e=>{e.preventDefault();ask($('qbox').value);});
+$('qbox').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask($('qbox').value);}});
+$('ex').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c)ask(c.textContent);});
+$('thread').addEventListener('click',e=>{const b=e.target.closest('.cite');if(!b)return;const a=b.closest('.a'),id=b.dataset.s,open=[...a.querySelectorAll('.sec')].find(x=>x.dataset.for===id);
+ a.querySelectorAll('.cite').forEach(x=>x.setAttribute('aria-expanded','false'));a.querySelectorAll('.sec').forEach(x=>x.remove());
+ if(!open){b.closest('p,li').insertAdjacentHTML('afterend',secCard(id));b.setAttribute('aria-expanded','true');fillTr(b.closest('p,li').nextElementSibling,id);}});
+$('mcpU').addEventListener('focus',e=>e.target.select());
+$('mcpC').addEventListener('click',()=>{const u=$('mcpU'),b=$('mcpC'),ok=()=>{b.textContent=UI[lang].mcpOk;setTimeout(()=>{b.textContent=UI[lang].mcpC;},1800);},old=()=>{u.focus();u.select();try{if(document.execCommand('copy'))ok();}catch(e){}};try{navigator.clipboard.writeText(u.value).then(ok,old);}catch(e){old();}});
+$('b-en').addEventListener('click',()=>setLang('en'));$('b-he').addEventListener('click',()=>setLang('he'));
+addEventListener('hashchange',()=>{const l=location.hash.slice(1);if(C&&C.langs.includes(l)&&l!==lang){lang=l;paint();}});
+fetch('config.json').then(r=>r.json()).then(c=>{C=c;const h=location.hash.slice(1);lang=c.langs.includes(h)?h:c.langs[0];paint();return Promise.all([fetch('notes.json').then(r=>r.json()),fetch('additions.json').then(r=>r.ok?r.json():null).catch(()=>null)]);})
+ .then(([d,a])=>Promise.all(((a&&a.older)||[]).filter(f=>/^additions-\d+\.json$/.test(f)).map(f=>fetch(f).then(r=>r.json()).then(o=>o.notes||[]).catch(()=>[]))).then(os=>d.concat(...os,(a&&a.notes)||[]))).then(d=>{const one=new Map();d.forEach(s=>one.set(s.id,s));/* a newer note (additions) takes the place of the one with its id */add([...one.values()]);paint();
+  // the essays, the indexes and the list of transcripts come in behind; a question waits for them
+  const get=f=>fetch(f).then(r=>r.ok?r.json():[]).catch(()=>[]);
+  more=Promise.all([get('index.json').then(add),get('essays.json').then(add),get('transcripts.json').then(l=>l.forEach(x=>TR[x.id]=x.f))]);})
+ .catch(()=>{$('qbox').placeholder=UI[lang].err.x;});
+}
+</script>
+</body>
+</html>

@@ -400,6 +400,17 @@
 
   window.__showSugyos = show;
 
+  // the מושגים and מקורות indexes as data, with the same lists as on the page (tools/build_ask.py)
+  window.__sugyosAll = async () => {
+    const D = await load(), { found } = await conceptHits(D);
+    return {
+      concepts: D.concepts.map((c) => ({ he: c.he, items: c.items.map((x) => ({ he: x.he, terms: x.terms, ids: found(x) })).filter((x) => x.ids.length) })),
+      works: (await loadSources()).map((W) => ({ he: W.he, cat: C.CATS[W.cat], n: W.n,
+        books: [...W.books].sort((a, b) => C.compareBooks(a[0], b[0])).map(([he, refs]) => ({ he,
+          refs: [...refs.values()].sort((a, b) => locKey(a.loc) - locKey(b.loc) || a.loc.localeCompare(b.loc, "he")).map((r) => ({ loc: r.loc, ids: [...r.ids] })) })) })),
+    };
+  };
+
   $("sgFilter").addEventListener("input", filter);
   $("sgOpenAll").addEventListener("click", () => fold(false));
   $("sgCloseAll").addEventListener("click", () => fold(true));
