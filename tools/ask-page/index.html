@@ -101,11 +101,15 @@ const pick=(o,l)=>o?(o[l]??o[l==='he'?'en':'he']??''):'';
 const hasHe=t=>/[֐-׿]/.test(t);
 
 // ---- keyword search ----
-const STOP=new Set('the a an of to in on is are was be for and or what how when why who does do can may i my we it if with at by from that this which about אם את של על מה איך מתי למה האם זה זו גם או כי לא יש אני אפשר מותר אסור צריך'.split(' '));
+const STOP=new Set('the a an of to in on is are was be for and or what how when why who does do can may i my we it if with at by from that this which about did say said deal deals discuss discussed shiur shiurim rabbi rosensweig there any where give me tell explain explained between כמה היכן איפה באילו איזה אילו שיעור שיעורים שיעורי הרב אמר דובר הוזכר נאמר לגבי אם את של על מה איך מתי למה האם זה זו גם או כי לא יש אני אפשר מותר אסור צריך'.split(' '));
 // quote marks, geresh/gershayim and niqqud don't count, in the question or in the notes: רמב״ם = רמב"ם = רמבם
-const norm=t=>String(t||'').toLowerCase().replace(/[\u0591-\u05c7]/g,'').replace(/["'״׳`”“’‘]/g,'');
+const norm=t=>String(t||'').toLowerCase().replace(/[\u0591-\u05c7]/g,'').replace(/(^|\s)הל['׳](?=\s)/g,'$1הלכות').replace(/["'״׳`”“’‘]/g,'');
+// a Hebrew word typed in English letters, however it is spelled (shabbos, shabbat): config.json's "words"
+const sound=w=>w.replace(/tz|ts/g,'z').replace(/ch|kh/g,'h').replace(/ph/g,'f').replace(/th/g,'t').replace(/k?q/g,'k').replace(/(.)\1/g,'$1').replace(/(o|u|a|i)[t]$/,'$1s').replace(/h$/,'').replace(/ei|ai|ay|ey/g,'e').replace(/ou|oo/g,'u');
+let WORDS=null;
+const inHebrew=w=>{if(!WORDS){WORDS={};for(const [he,l] of Object.entries(C.words||{}))for(const x of l.split(' '))WORDS[sound(x)]=he;}return WORDS[sound(w)]||WORDS[sound(w.replace(/s$|im$/,''))];};
 function terms(q){const out=new Set();
- for(const w of norm(q).match(/[\p{L}\p{N}]+/gu)||[]){if(w.length<2||STOP.has(w))continue;out.add(w);
+ for(const w of norm(q).match(/[\p{L}\p{N}]+/gu)||[]){const he=/^[a-z]/.test(w)&&inHebrew(w);if(he)norm(he).split(' ').forEach(x=>out.add(x));if(w.length<2||STOP.has(w))continue;out.add(w);
   if(/^[֐-׿]/.test(w)){let v=w;for(let i=0;i<2&&/^[והבכלמש]/.test(v)&&v.length>3;i++){v=v.slice(1);out.add(v);}}
   else if(w.length>4&&w.endsWith('s'))out.add(w.slice(0,-1));}
  return [...out];}
@@ -113,8 +117,8 @@ const count=(t,w)=>{let n=0,i=-1;while((i=t.indexOf(w,i+1))>=0&&n<9)n++;return n
 // per: how many notes of one shiur may come back
 function search(q,k=8,per=3,kind){const ts=terms(q);if(!ts.length||!DATA)return [];
  const pool=kind?DATA.filter(s=>s.k===kind):DATA,N=pool.length,df=ts.map(t=>{let n=0;for(const s of pool)if(s.lc.includes(t))n++;return n;});
- const avg=pool.reduce((a,s)=>a+s.lc.length,0)/(N||1),seen={};
- return pool.map(s=>{let sc=0;const len=.45+.55*Math.min(s.lc.length/avg,3);ts.forEach((t,i)=>{if(!df[i])return;const tf=count(s.lc,t);if(tf)sc+=Math.log(1+N/df[i])*(2.2*tf/(tf+1.2*len)+(s.tl.includes(t)?1.5:0));});return [s,sc];})
+ const run=ts.slice(1).map((t,i)=>ts[i]+' '+t),avg=pool.reduce((a,s)=>a+s.lc.length,0)/(N||1),seen={};
+ return pool.map(s=>{let sc=0;const len=.45+.55*Math.min(s.lc.length/avg,3);ts.forEach((t,i)=>{if(!df[i])return;const tf=count(s.lc,t);if(tf)sc+=Math.log(1+N/df[i])*(2.2*tf/(tf+1.2*len)+(s.tl.includes(t)?2.5/(1+s.tl.length/90):0));});if(sc)run.forEach(r=>{if(s.lc.includes(r))sc*=1.12;});return [s,s.k==='essay'?sc*.85:sc];})
   .filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).filter(([s])=>(seen[s.h+(s.k==='index'?s.id:'')]=(seen[s.h+(s.k==='index'?s.id:'')]||0)+1)<=per).slice(0,k).map(x=>x[0]);}
 // a long text: its opening, and the lines around what was asked, in their order, up to max characters
 function excerpt(t,q,max){if(t.length<=max)return t;
@@ -175,6 +179,16 @@ const TOOLS=[
   inputSchema:{type:'object',properties:{ids:{type:'array',items:{type:'string'}},query:{type:'string'}},required:['ids']},
   execute:async({ids,query})=>{await more;const v=(Array.isArray(ids)?ids:[ids]).map(String).filter(id=>BY[id]).slice(0,4);if(!v.length)return 'No such ids.';
    let max=Math.floor(26000/v.length),out;do{out=v.map(id=>noteText(BY[id],'he',max,String(query||''))).join('\n\n');max=Math.floor(max*.8);}while(new Blob([JSON.stringify(out)]).size>30000);return out;}},
+ {name:'find_source',description:'Look up the index of sources: which shiurim cite a given source. Give the work and, if known, the book and place, in Hebrew as the index writes them: "רמב״ם הל׳ שבת א:א" (perek:halacha), "תוספות ביצה ב:" or "גמרא כתובות ט." (daf . or :), "שולחן ערוך אורח חיים תצו". Returns the matching lines with the shiur ids.',
+  inputSchema:{type:'object',properties:{source:{type:'string'}},required:['source']},
+  execute:async({source})=>{await more;const raw=String(source||'').replace(/\s+/g,' ').trim(),w=raw.split(' ').filter(Boolean),last=w[w.length-1]||'',place=w.length>1&&/[.:]|^[א-ת]{1,4}$/.test(last.replace(/["״׳']/g,''))&&(/[.:]/.test(last)||w.length>2)?norm(last):'';
+   const words=norm(w.slice(0,place?-1:undefined).join(' ')).split(' ').filter(Boolean),all=[];
+   for(const s of DATA){if(!/^src-/.test(s.id))continue;const ls=pick(s.x,'he').split('\n'),work=norm(ls[0].split(':')[0]);
+    for(const l of ls.slice(1)){const i=l.lastIndexOf(': '),ref=norm(l.slice(0,i)),loc=ref.split(' '),hay=' '+work+' '+ref+' ';
+     if(!words.every(x=>hay.includes(' '+x+' ')))continue;
+     const p=!place||loc.some(x=>x===place||(/[.:]$/.test(place)||place.includes(':')?x.startsWith(place):x.replace(/[.:].*$/,'')===place));if(p)all.push(ls[0].split(': היכן')[0]+' · '+l);}}
+   if(!all.length)return 'Nothing in the index of sources for that. Try fewer words (the work and the book only), or search_notes.';
+   const out=cap(all,24000);return out.join('\n')+(out.length<all.length?`\n(${all.length-out.length} more lines: give a more exact place)`:'');}},
  {name:'search_transcripts',description:'Search the word-for-word transcripts of the recordings. Give ids (up to 6 shiurim, e.g. from search_notes) or one masechta (the start of its ids, e.g. "yev"). Returns the best passages, each with the id@second to cite. The transcripts are in English with Hebrew terms in Hebrew letters.',
   inputSchema:{type:'object',properties:{query:{type:'string'},ids:{type:'array',items:{type:'string'}},masechta:{type:'string'}},required:['query']},
   execute:async({query,ids,masechta})=>{await more;waitNote('wT');
@@ -198,7 +212,10 @@ async function ask(text){
  $('thread').append(qd,ad);qd.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
  const prevQ=hist.filter(m=>m.role==='user').slice(-1)[0];
  await Promise.race([more,new Promise(r=>setTimeout(r,20000))]);
- const hits=search(text+' '+(prevQ?prevQ.q:''),7,2);
+ // the best matches of every kind: at least the summaries and notes, not only essays or indexes
+ const hits=[],put=l=>l.forEach(s=>{if(!hits.includes(s))hits.push(s);});
+ put(search(text,3,2));put(search(text,2,1,'summary'));put(search(text,1,1,'talmid'));put(search(text,1,1,'essay'));put(search(text,1,1,'index'));
+ if(prevQ)put(search(prevQ.q+' '+text,2,1));
  const msg=`${rules()}\n\nNOTES (best keyword matches):\n${hits.length?hits.map(s=>noteText(s,ql,5000,text)).join('\n\n'):'(none matched)'}\n\nQUESTION: ${text}`;
  const input=[...hist.map(m=>({role:m.role,content:m.content})),{role:'user',content:msg}];
  try{

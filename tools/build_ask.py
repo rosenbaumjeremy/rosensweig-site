@@ -80,7 +80,7 @@ def index_notes(S, allx, notes, conf, books, lib):
     for i, c in enumerate(allx["concepts"], 1):
         out.append({"id": f"concepts-{i}", "k": "index", "h": "sugyos/c", "w": {"he": "מפתח מושגים", "en": "Index of concepts"},
                     "t": {"he": f"מפתח מושגים – {c['he']}", "en": f"Concepts: {c['he']}"},
-                    "x": {"he": "\n".join(f"{x['he']} ({len(x['ids'])} שיעורים): {refs(x['ids'])}" for x in c["items"])}})
+                    "x": {"he": "\n".join(f"{x['he']} ({', '.join([t.strip() for t in x['terms'] if re.match('[a-z]', t)] + [str(len(x['ids'])) + ' שיעורים'])}): {refs(x['ids'])}" for x in c["items"])}})
     n = 0
     for W in allx["works"]:
         # a note per book of a large work; the small books of a work, and small works, together

@@ -82,6 +82,15 @@ The copies in `site/data/` stay as a fallback: if the database can't be read, or
 `LIBRARY_ROOT` is left empty, the site shows them as before. To refresh the copies: export the
 folder from the transcriber (as listed above), replace `site/data/`, and push.
 
+## שאלו את Claude (the Ask page)
+A Claude artifact, linked from the top bar, that answers from everything on the site: summaries,
+תלמיד מובהק notes, essays (in parts), the indexes of סוגיות, מושגים and מקורות, the ספרים, and the
+transcripts, which it loads only when a question needs them and cites by the minute. Its page and
+settings are in `tools/ask-page/`. To bring it all up to date: `python3 tools/build_ask.py OUT OLD`
+(OUT: a new folder; OLD: the page's files as they are now, to see which changed), then publish OUT's
+files to the artifact from Claude. Between builds `tools/ask_additions.py` can add new summaries and
+notes alone, through `additions.json` (the daily scheduled task, when it is on).
+
 ## מפתח סוגיות (the "סוגיות" tab)
 The סוגיות button under Folders (with לפי מסכת and מפתח מושגים under it) opens an index of the סוגיות in the shiurim: per מסכת in daf order, each
 סוגיא with its topics and the shiurim that learn it ("פירוט" shows each shiur's flow), and a
