@@ -46,7 +46,7 @@
     return items.get(id);
   };
 
-  // the same search the server does: title, summary, sources, then the transcript
+  // a plain search in the browser, for when the worker's can't be reached: title, summary, sources, then the transcript
   async function search(q) {
     const needle = q.trim().toLowerCase();
     if (needle.length < 2) return [];
@@ -79,7 +79,13 @@
     }
     if (path === "/api/me") return json({});
     if (path === "/api/folders") return json((await view()).folders);
-    if (path === "/api/search") return json(await search(url.searchParams.get("q") || ""));
+    if (path === "/api/search") {
+      // the worker searches (src/search.js); here only if it can't: that loads every shiur
+      const r = await realFetch(url.href).catch(() => null);
+      if (!r || !r.ok) return json(await search(url.searchParams.get("q") || ""));
+      const byId = new Map((await library()).map((x) => [x.id, x]));
+      return json((await r.json()).filter((h) => byId.has(h.id)).map((h) => ({ ...h, folder_id: byId.get(h.id).folder_id })));
+    }
     if (path.startsWith("/api/queue") || path.startsWith("/api/batches")) return json([]);
     if (path === "/api/transcripts") {
       const rows = await library();

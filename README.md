@@ -82,6 +82,14 @@ The copies in `site/data/` stay as a fallback: if the database can't be read, or
 `LIBRARY_ROOT` is left empty, the site shows them as before. To refresh the copies: export the
 folder from the transcriber (as listed above), replace `site/data/`, and push.
 
+## Search
+The box in the top bar, and the one in the Library, search every shiur: title, summary,
+תלמיד מובהק notes, essay, מראה מקומות and transcript. The worker does it (`src/search.js`,
+`/api/search?q=`), straight from the database, only in the Rosensweig folders. All the words
+have to be in the shiur; titles and whole phrases come first; Hebrew abbreviations are found
+however they are typed (רמב״ם, רמב"ם, רמבם). If the worker can't answer, `shim.js` searches in
+the browser instead (slow: it loads every shiur).
+
 ## שאלו את Claude (the Ask page)
 A Claude artifact, linked from the top bar, that answers from everything on the site: summaries,
 תלמיד מובהק notes, essays (in parts), the indexes of סוגיות, מושגים and מקורות, the ספרים, and the
@@ -146,6 +154,10 @@ Rosensweig's voice, written by AI and labelled so on the page (`site/essay.js`).
 - In a notebook each essay is headed by its Hebrew title, its daf and the shiur, also in the
   table of contents. A notebook with several kinds of material is in parts, each opened by a
   page that says only "Essays", "Summaries", "Notes"….
+- The shiur transcriber shows and writes the same essays, in the same table. An essay it writes
+  for a shiur in the Rosensweig folder shows here too; essays of any other shiur in that table
+  are never served or counted here. If the instructions (`PROMPT`) change, change them in the
+  transcriber's `site/essay-prompt.js` as well.
 - Key: the batches use `GEMINI_BATCH_KEY` (a paid Gemini project; set it in Cloudflare →
   rosensweig-site → Settings → Variables and Secrets). Nothing else reads it.
 - Progress: `/data/essays/status.json`. To stop sending, set `ESSAYS` to `"0"` in

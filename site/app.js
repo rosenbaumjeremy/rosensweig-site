@@ -99,20 +99,27 @@ function parseSources(v) {
   try { return JSON.parse(v); } catch { return null; }
 }
 
-// Text with the search words marked (Hebrew runs still right-to-left).
+// Text with the search words marked (Hebrew runs still right-to-left). Each word by itself,
+// and Hebrew with or without its quote marks (רמב״ם for רמבם), as the search finds them.
+function wordsPattern(q) {
+  const esc = (c) => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const words = q.split(/[\s,;]+/).map((w) => w.replace(/["'“”‘’״׳]/g, "")).filter(Boolean)
+    .sort((a, b) => b.length - a.length)
+    .map((w) => [...w].map(esc).join(/[\u05D0-\u05EA]/.test(w) ? "[\"'״׳]?" : "['’]?"));
+  return words.length ? new RegExp(words.join("|"), "gi") : null;
+}
 function appendMarked(parent, text, q) {
-  if (!q) return appendMixed(parent, text);
-  const lower = text.toLowerCase(), needle = q.toLowerCase();
+  const re = q && wordsPattern(q);
+  if (!re) return appendMixed(parent, text);
   let i = 0;
-  while (i < text.length) {
-    const at = lower.indexOf(needle, i);
-    if (at < 0) { appendMixed(parent, text.slice(i)); break; }
-    appendMixed(parent, text.slice(i, at));
+  for (const hit of text.matchAll(re)) {
+    if (hit.index > i) appendMixed(parent, text.slice(i, hit.index));
     const m = el("mark");
-    appendMixed(m, text.slice(at, at + needle.length));
+    appendMixed(m, hit[0]);
     parent.appendChild(m);
-    i = at + needle.length;
+    i = hit.index + hit[0].length;
   }
+  if (i < text.length) appendMixed(parent, text.slice(i));
 }
 
 // ------------------------------------------------------------------ routing
@@ -1421,7 +1428,7 @@ function renderLib() {
     return updateSelBar();
   }
   $("libCount").textContent = searchQ
-    ? `${items.length} shiur${items.length === 1 ? "" : "im"} found (titles, summaries, notes, sources and transcripts)`
+    ? `${items.length} shiur${items.length === 1 ? "" : "im"} found (titles, summaries, notes, essays, sources and transcripts)`
     : `${items.length} shiur${items.length === 1 ? "" : "im"}`;
   if (!items.length) {
     box.appendChild(el("div", "empty", searchQ ? "Nothing found." : lib.length ? "This folder is empty. Select shiurim and use “Move to”, or drag them onto a folder." : "No shiurim yet. Transcribe one on “New shiur”."));

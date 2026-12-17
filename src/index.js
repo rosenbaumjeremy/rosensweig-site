@@ -6,11 +6,13 @@
 //   2. relays שקלא וטריא questions to Gemini (/api/gemini), adding the secret key, for
 //      people signed in through Cloudflare Access whose email is in ALLOWED_EMAIL only.
 //      Access protects /signin (and /api/gemini); signing in there leaves its cookie on
-//      the site, which comes with every question.
+//      the site, which comes with every question,
+//   3. searches the shiurim (/api/search, src/search.js), open to everyone.
 // Everything else the pages ask for at /api/... is answered in the browser (site/shim.js).
 
 import { LIVE, liveData, placeNew } from "./live.js";
-import { runEssays, essayFromDb, essayStatus, essayIds } from "./essays.js";
+import { runEssays, essayFromDb, essayStatus, essayIds, handEssays } from "./essays.js";
+import { search } from "./search.js";
 
 const GEMINI = "https://generativelanguage.googleapis.com/v1beta/models/";
 const MODELS = { lite: "gemini-flash-lite-latest", flash: "gemini-flash-latest" };
@@ -50,6 +52,15 @@ export default {
       try { const b = await request.json(); if (Array.isArray(b.ids)) ids = b.ids.filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 200); } catch {}
       try { return json(await runEssays(env, url.origin + "/", ids)); }
       catch (err) { return json({ detail: (err && err.message) || String(err) }, 500); }
+    }
+    if (url.pathname === "/api/search" && request.method === "GET" && env.DB && env.LIBRARY_ROOT) {
+      try {
+        const hits = await search(env, url.searchParams.get("q"), await handEssays(env, url.origin));
+        return new Response(JSON.stringify(hits), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" } });
+      } catch (err) {
+        console.log("search failed:", (err && err.message) || err);
+        return json({ detail: "The search isn't working right now." }, 500);
+      }
     }
     if (url.pathname.startsWith("/api/")) return json({ detail: "Not found" }, 404);
     // The shiurim, live from the transcriber's database (see "Live shiurim" in README.md);

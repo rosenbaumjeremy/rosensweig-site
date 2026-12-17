@@ -43,8 +43,10 @@
 .home-feats { margin-top: 4px; }
 @media (max-width: 600px) { .home-hero { padding: 20px; } .home-search .btn { padding-inline: 12px; } }
 
-/* no search or Export & send on this site (Create notebook stays) */
-.topsearch, .lib-controls #libSearch, #shiurExport { display: none !important; }
+/* no Export & send on this site (Create notebook stays) */
+#shiurExport { display: none !important; }
+/* on a phone the Library (where searches show) stays as wide as the screen */
+@media (max-width: 760px) { #view-library .lib > * { min-width: 0; max-width: 100%; } #view-library .seg { max-width: 100%; overflow-x: auto; } }
 .home-who h2 { margin-bottom: 4px; }
 .home-lead { margin-bottom: 0; }
 

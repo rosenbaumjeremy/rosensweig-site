@@ -22,6 +22,9 @@ const TABLES = [
   "CREATE TABLE IF NOT EXISTS rosensweig_essay_batches (name TEXT PRIMARY KEY, ids TEXT NOT NULL, state TEXT NOT NULL, " +
     "created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
 ];
+// The shiur transcriber writes its essays in the same table, for any shiur in its library;
+// what this site shows or counts is only the shiurim in the Rosensweig folders.
+const OURS = "id IN (SELECT id FROM transcripts WHERE owner = ?2 AND folder_id IN (SELECT id FROM tree))";
 const MODEL = "gemini-flash-latest";
 const API = "https://generativelanguage.googleapis.com/v1beta/";
 const MODEL_ESSAY = "/data/essays/9775132d-72c4-4e69-b74d-5a21b5b830c8.md"; // Shabbos 1
@@ -37,7 +40,8 @@ const batchState = (s) => String(s || "").replace(/^(JOB|BATCH)_STATE_/, "").toL
 export async function essayFromDb(env, id, origin) {
   if (!env.DB) return null;
   try {
-    const row = await env.DB.prepare("SELECT essay FROM rosensweig_essays WHERE id = ? AND essay IS NOT NULL").bind(id).first();
+    const row = await env.DB.prepare(SUBTREE + "SELECT essay FROM rosensweig_essays WHERE id = ?3 AND essay IS NOT NULL AND " + OURS)
+      .bind(env.LIBRARY_ROOT, owner(env), id).first();
     if (!row) return null;
     let meta = {};
     try { meta = (await (await env.ASSETS.fetch(new Request(new URL("/data/essays/meta.json", origin).href))).json())[id] || {}; } catch {}
@@ -49,8 +53,9 @@ export async function essayFromDb(env, id, origin) {
 export async function essayStatus(env) {
   const head = { "content-type": "application/json", "cache-control": "no-store" };
   try {
-    const e = await env.DB.prepare("SELECT SUM(essay IS NOT NULL) AS written, " +
-      "SUM(essay IS NULL AND IFNULL(model, '') != 'file') AS failed_so_far, MAX(written_at) AS last FROM rosensweig_essays").first();
+    const e = await env.DB.prepare(SUBTREE + "SELECT SUM(essay IS NOT NULL) AS written, " +
+      "SUM(essay IS NULL AND IFNULL(model, '') != 'file') AS failed_so_far, MAX(written_at) AS last FROM rosensweig_essays WHERE " + OURS)
+      .bind(env.LIBRARY_ROOT, owner(env)).first();
     const { results: b } = await env.DB.prepare("SELECT state, json_array_length(ids) AS shiurim, created_at, updated_at FROM rosensweig_essay_batches ORDER BY created_at").all();
     const { results: errs } = await env.DB.prepare("SELECT error, COUNT(*) AS n FROM rosensweig_essays WHERE essay IS NULL AND error IS NOT NULL GROUP BY error").all();
     return new Response(JSON.stringify({ essays: e, batches: b, errors: errs }, null, 1), { headers: head });
@@ -60,7 +65,8 @@ export async function essayStatus(env) {
 // /data/essays/have.json: the ids of the shiurim that have an essay (the ספרים tab, site/books.js)
 export async function essayIds(env, origin) {
   try {
-    const { results } = await env.DB.prepare("SELECT id FROM rosensweig_essays WHERE essay IS NOT NULL").all();
+    const { results } = await env.DB.prepare(SUBTREE + "SELECT id FROM rosensweig_essays WHERE essay IS NOT NULL AND " + OURS)
+      .bind(env.LIBRARY_ROOT, owner(env)).all();
     const ids = [...new Set([...results.map((r) => r.id), ...(await handWritten(env, origin))])];
     return new Response(JSON.stringify(ids), { headers: { "content-type": "application/json", "cache-control": "public, max-age=60" } });
   } catch { return new Response("Not found", { status: 404 }); }
@@ -71,6 +77,17 @@ const handWritten = async (env, origin) => {
   try { return new Set(await (await env.ASSETS.fetch(new Request(new URL("/data/essays/index.json", origin).href))).json()); }
   catch { return new Set(); }
 };
+// their texts, for the search: [{ id, text }], read once per worker instance
+let handTexts = null;
+export async function handEssays(env, origin) {
+  if (handTexts) return handTexts;
+  const out = [];
+  for (const id of await handWritten(env, origin)) {
+    const r = await env.ASSETS.fetch(new Request(new URL(`/data/essays/${id}.md`, origin).href));
+    if (r.ok && !/text\/html/i.test(r.headers.get("content-type") || "")) out.push({ id, text: await r.text() });
+  }
+  return out.length ? (handTexts = out) : out;
+}
 // the shiur's number: the one before " - its subject" ("Beitza 15 - davar she'esh lo matirin part 1" is
 // 15), or else the last one in the title
 const numberOf = (title) => { const t = String(title), m = t.match(/(?:^|\D)(\d{1,3})\s+[-–—]\s/) || t.match(/(\d+)\s*$/) || t.match(/(\d+)(?!.*\d)/); return m ? Number(m[1]) : 0; };
