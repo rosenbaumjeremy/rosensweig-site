@@ -96,10 +96,10 @@ The סוגיות button under Folders (with לפי מסכת and מפתח מוש�
 סוגיא with its topics and the shiurim that learn it ("פירוט" shows each shiur's flow), and a
 מפתח מושגים across the מסכתות. It is drawn by `site/sugyos.js` from `site/data/sugyos.json`.
 The index is written by hand in `tools/build_sugyos.py` (short keys: K5 = Kiddushin 5, BM, KT,
-Y, GT, SH = YIJE Shabbos, S = YIJE 5787 Shabbos, P, BZ = Beitza, BK, SN, SV = Shevuos, CH, SD); it puts the
+Y, GT, SH = YIJE Shabbos, S = YIJE 5787 Shabbos, P, BZ = Beitza, BK, BB = Bava Basra, SN, SV = Shevuos, CH, SD); it puts the
 סוגיות in daf order by itself. After new shiurim are added to `site/data/`, add them there and run
 `python3 tools/build_sugyos.py` — it lists any shiur that is in no סוגיא yet.
-The מפתח מושגים (about 280 concepts by subject) is in `tools/concepts.py`: each concept has the
+The מפתח מושגים (about 300 concepts by subject) is in `tools/concepts.py`: each concept has the
 shiurim always listed and the words to look for; the page also lists every shiur in the live
 library whose summary is about it, so new shiurim appear there without a rebuild.
 Writing new shiurim in by hand is optional: they are placed automatically (see "Live shiurim"),
